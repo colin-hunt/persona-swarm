@@ -1,0 +1,126 @@
+name: Persona swarm
+
+on:
+  workflow_dispatch:
+    inputs:
+      max_minutes:
+        type: string
+        description: Cap on each simulator session, from 1 to 40 minutes
+        default: '40'
+
+jobs:
+  fingerprint:
+    name: Fingerprint
+    type: fingerprint
+    environment: preview
+
+  get_build:
+    name: Check for an existing iOS simulator build
+    type: get-build
+    needs: [fingerprint]
+    environment: preview
+    params:
+      platform: ios
+      profile: preview-simulator
+      simulator: true
+      fingerprint_hash: ${{ needs.fingerprint.outputs.ios_fingerprint_hash }}
+      wait_for_in_progress: true
+
+  repack:
+    name: Repack the existing build with this commit's JS
+    type: repack
+    needs: [get_build]
+    if: ${{ needs.get_build.outputs.build_id }}
+    environment: preview
+    params:
+      build_id: ${{ needs.get_build.outputs.build_id }}
+      profile: preview-simulator
+      message: 'persona swarm'
+
+  build:
+    name: Build iOS simulator app (if necessary)
+    type: build
+    needs: [get_build]
+    if: ${{ !needs.get_build.outputs.build_id }}
+    environment: preview
+    params:
+      platform: ios
+      profile: preview-simulator
+      message: 'persona swarm'
+
+  persona_first_timer:
+    uses: ./.eas/workflows/persona-run.yml
+    after: [repack, build]
+    if: ${{ after.repack.status == 'success' || after.build.status == 'success' }}
+    with:
+      persona: first-timer
+      build_id: ${{ after.repack.outputs.build_id || after.build.outputs.build_id }}
+      commit: ${{ after.repack.outputs.git_commit_hash || after.build.outputs.git_commit_hash || github.sha }}
+      max_minutes: ${{ inputs.max_minutes || '40' }}
+
+  persona_skeptic:
+    uses: ./.eas/workflows/persona-run.yml
+    after: [repack, build]
+    if: ${{ after.repack.status == 'success' || after.build.status == 'success' }}
+    with:
+      persona: skeptic
+      build_id: ${{ after.repack.outputs.build_id || after.build.outputs.build_id }}
+      commit: ${{ after.repack.outputs.git_commit_hash || after.build.outputs.git_commit_hash || github.sha }}
+      max_minutes: ${{ inputs.max_minutes || '40' }}
+
+  persona_returning_lapsed:
+    uses: ./.eas/workflows/persona-run.yml
+    after: [repack, build]
+    if: ${{ after.repack.status == 'success' || after.build.status == 'success' }}
+    with:
+      persona: returning-lapsed
+      build_id: ${{ after.repack.outputs.build_id || after.build.outputs.build_id }}
+      commit: ${{ after.repack.outputs.git_commit_hash || after.build.outputs.git_commit_hash || github.sha }}
+      max_minutes: ${{ inputs.max_minutes || '40' }}
+
+  persona_power_user:
+    uses: ./.eas/workflows/persona-run.yml
+    after: [repack, build]
+    if: ${{ after.repack.status == 'success' || after.build.status == 'success' }}
+    with:
+      persona: power-user
+      build_id: ${{ after.repack.outputs.build_id || after.build.outputs.build_id }}
+      commit: ${{ after.repack.outputs.git_commit_hash || after.build.outputs.git_commit_hash || github.sha }}
+      max_minutes: ${{ inputs.max_minutes || '40' }}
+
+  persona_low_vision:
+    uses: ./.eas/workflows/persona-run.yml
+    after: [repack, build]
+    if: ${{ after.repack.status == 'success' || after.build.status == 'success' }}
+    with:
+      persona: low-vision
+      build_id: ${{ after.repack.outputs.build_id || after.build.outputs.build_id }}
+      commit: ${{ after.repack.outputs.git_commit_hash || after.build.outputs.git_commit_hash || github.sha }}
+      max_minutes: ${{ inputs.max_minutes || '40' }}
+
+  sessions:
+    name: Personas
+    type: doc
+    after:
+      - repack
+      - build
+      - persona_first_timer
+      - persona_skeptic
+      - persona_returning_lapsed
+      - persona_power_user
+      - persona_low_vision
+    params:
+      md: |
+        # Persona swarm
+
+        Build `${{ after.repack.outputs.build_id || after.build.outputs.build_id || 'none' }}` at `${{ after.repack.outputs.git_commit_hash || after.build.outputs.git_commit_hash || github.sha }}`.
+
+        | Persona | Job |
+        |---|---|
+        | first-timer | `${{ after.persona_first_timer.status }}` |
+        | skeptic | `${{ after.persona_skeptic.status }}` |
+        | returning-lapsed | `${{ after.persona_returning_lapsed.status }}` |
+        | power-user | `${{ after.persona_power_user.status }}` |
+        | low-vision | `${{ after.persona_low_vision.status }}` |
+
+        Open each agent job log for its report and session ID. Find its recording under Simulator Sessions in the project dashboard.
