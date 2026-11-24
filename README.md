@@ -1,5 +1,7 @@
 # Persona Swarm
 
+Tell your agent: "Set up persona swarm in this app by following https://github.com/colin-hunt/persona-swarm/blob/main/SETUP.md"
+
 Persona Swarm runs the same Expo app build through several usability tests on
 cloud iOS simulators. Each agent gets a goal, a set of behaviours, and a budget
 for how long to keep trying. Its report records where it expected something
