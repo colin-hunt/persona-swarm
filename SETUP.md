@@ -30,44 +30,68 @@ Check: the first command prints nothing, the second lists one file, and the
 third prints a path. If there is no git repo, ask the human whether to run
 `git init`.
 
-## 2. Check the EAS login and project
+## 2. Choose the account, then check the EAS project
 
 ```sh
-npx eas-cli@latest whoami
+npx eas-cli@latest whoami | sed '/@/d'
 npx expo config --json | node -e "const c=JSON.parse(require('fs').readFileSync(0));console.log(JSON.stringify({projectId:c.extra?.eas?.projectId,owner:c.owner,slug:c.slug,bundleIdentifier:c.ios?.bundleIdentifier}))"
 ```
 
+The `sed` keeps the email address out of the log. It prints the username and
+the accounts you can use.
+
+- `whoami` fails: ask the human to run `npx eas-cli@latest login`, or to set
+  `EXPO_TOKEN` in your environment. Then run it again.
 - `expo config` fails because packages are missing: run the app's install
   command (`npm install`, `yarn`, `pnpm install` or `bun install`, by lockfile),
   then run it again.
-- `whoami` fails: ask the human to run `npx eas-cli@latest login`, or to set
-  `EXPO_TOKEN` in your environment. Then run it again.
-- `projectId` is missing: run `npx eas-cli@latest init --non-interactive`
-  (add `--account <name>` if the human names an account). If it fails because
-  the app config is dynamic, show the human the output; it says which line to
-  add.
-- `bundleIdentifier` is missing: the iOS build will fail. If the app has
-  `app.json`, add `"ios": { "bundleIdentifier": "com.<owner>.<slug>" }` under
-  `expo` (lowercase, letters, digits and dots only; merge with any `ios` key
-  that is there). If the config is `app.config.js` or `.ts`, ask the human for
-  the identifier and where to set it.
+- `projectId` is set: the account that owns the project is `owner`, or the
+  username if `owner` is empty. Use that account below.
+- `projectId` is missing: ask the human which account must own the project.
+  List the accounts from `whoami`, and say that this account needs Expo
+  Simulators access and a valid Claude connection (step 7). Then run
+  `npx eas-cli@latest init --non-interactive --account <account>`. Without
+  `--account`, it fails when the login has more than one account. If it fails
+  because the app config is dynamic, show the human the output; it says which
+  line to add.
 
-Check: running the `expo config` command again prints a `projectId` and a
-`bundleIdentifier`.
+Then set the iOS bundle identifier, or the iOS build fails. Compute it from
+the owner and slug (lowercase, only letters, digits and dots):
+
+```sh
+node -e "const [o,s]=process.argv.slice(1).map(x=>x.toLowerCase().replace(/[^a-z0-9]/g,'').replace(/^(\d)/,'a\$1'));console.log('com.'+o+'.'+s)" "<account>" "<slug>"
+```
+
+- `bundleIdentifier` is missing and the app has `app.json`: add
+  `"ios": { "bundleIdentifier": "<computed>" }` under `expo`, merged with any
+  `ios` key that is there.
+- `bundleIdentifier` is missing and the config is `app.config.js` or `.ts`:
+  ask the human for the identifier and where to set it.
+- `bundleIdentifier` was set by you earlier for another owner (for example,
+  before the human chose a different account): compute it again and replace it.
+  Never change an identifier the app already had.
+
+Check: running the `expo config` command again prints a `projectId`, the
+chosen `owner`, and a `bundleIdentifier`.
 
 ## 3. Get the Persona Swarm files
 
-Clone into a temporary folder:
+Clone into a temporary folder. The files are on branch `initial` until pull
+request #1 merges into `main`; this takes `main` if it has them, and
+`initial` otherwise:
 
 ```sh
 PS_SRC="$(mktemp -d)/persona-swarm"
 git clone --depth 1 https://github.com/colin-hunt/persona-swarm.git "$PS_SRC"
+[ -f "$PS_SRC/.eas/persona/render.mjs" ] || { rm -rf "$PS_SRC"; git clone --depth 1 --branch initial https://github.com/colin-hunt/persona-swarm.git "$PS_SRC"; }
 ```
 
-- Public repo: this works with no login. Raw URLs also work, for example
-  `curl -fsSL https://raw.githubusercontent.com/colin-hunt/persona-swarm/main/SETUP.md`.
+- Public repo: the clone works with no login. Raw URLs also work, for example
+  `curl -fsSL https://raw.githubusercontent.com/colin-hunt/persona-swarm/main/SETUP.md`
+  (use `initial` in place of `main` before the merge).
 - Private repo: raw URLs return 404 without a token. Use the clone with git
-  credentials that can read the repo, or `gh repo clone colin-hunt/persona-swarm "$PS_SRC" -- --depth 1`
+  credentials that can read the repo, or
+  `gh repo clone colin-hunt/persona-swarm "$PS_SRC" -- --depth 1 --branch initial`
   if `gh auth status` passes. If both fail, ask the human for read access.
 
 Check: `ls "$PS_SRC/.eas/persona/render.mjs" "$PS_SRC/.eas/workflows/persona-swarm.yml"`
@@ -98,21 +122,26 @@ files.
 
 ## 5. Add the `preview-simulator` build profile
 
-If there is no `eas.json`, create it with `{ "build": {} }` first. Then merge
+If there is no `eas.json`, create it with
+`{ "cli": { "appVersionSource": "remote" }, "build": {} }` first. Then merge
 the profile in. This keeps every existing key and profile:
 
 ```sh
 node -e "
 const fs=require('fs');const f='eas.json';const j=JSON.parse(fs.readFileSync(f,'utf8'));
-j.build??={};const p=j.build['preview-simulator'];
+j.build??={};j.cli??={};if(!j.cli.appVersionSource){j.cli.appVersionSource='local';console.log('added cli.appVersionSource local')}const p=j.build['preview-simulator'];
 if(p&&!(p.ios&&p.ios.simulator===true)){console.error('preview-simulator exists but is not an iOS simulator build. Ask the human.');process.exit(1)}
 j.build['preview-simulator']=p??{environment:'preview',ios:{simulator:true}};
 fs.writeFileSync(f,JSON.stringify(j,null,2)+'\n');console.log(JSON.stringify(j.build['preview-simulator']))"
 ```
 
-If `eas.json` has comments, this command fails on parse: add the profile by
-hand instead, as a sibling of the other profiles under `build`:
-`"preview-simulator": { "environment": "preview", "ios": { "simulator": true } }`.
+If an existing `eas.json` has no `cli.appVersionSource`, EAS warns on every
+build. The command sets it to `local`, which keeps the app's versions in its
+app config. Tell the human in step 9.
+
+If `eas.json` has comments, this command fails on parse: make the same changes
+by hand. Add `"cli": { "appVersionSource": "local" }` if `cli.appVersionSource` is missing, and add `"preview-simulator": { "environment": "preview", "ios": { "simulator": true } }`
+as a sibling of the other profiles under `build`.
 
 The workflows build in the EAS `preview` environment. If the app needs
 environment variables to build or start (API URLs, keys), list them with
@@ -120,8 +149,9 @@ environment variables to build or start (API URLs, keys), list them with
 are missing; never invent values.
 
 Check: `node -e "console.log(require('./eas.json').build['preview-simulator'])"`
-prints a profile with `ios: { simulator: true }`, and the other profiles are
-unchanged (`git diff eas.json`).
+prints a profile with `ios: { simulator: true }`,
+`node -e "console.log(require('./eas.json').cli.appVersionSource)"` prints
+`local` or `remote`, and the other profiles are unchanged (`git diff eas.json`).
 
 ## 6. Describe the app and fit the personas to it
 
@@ -152,6 +182,12 @@ app. Pick the app's main task (the first thing a new user would do):
 | `power-user.yaml` | Do the main task in as few taps as possible. |
 | `low-vision.yaml` | Do the main task, with one concrete step that needs two controls. |
 
+If the app is still a starter template (for example the `create-expo-app`
+tabs screens), it has no real task. Then the main task is to explore: "Find
+out what this app does and try each part of it once". Name no tabs or
+screens in the goals. Tell the human that the results describe the template
+until the app has its own screens.
+
 If the app needs a sign-in before any use, say so to the human: most personas
 will end as `wall`, which is a true result but may not be what they want.
 
@@ -167,23 +203,42 @@ grep -n -i -E "checklist|errand|make a list" personas/*.yaml
 Each persona prints `ok`. The `grep` prints nothing, unless this app is
 itself about checklists or errands.
 
-## 7. Ask the human for what you cannot set up
+## 7. Check what only the human can set up
 
-You cannot turn these on from the CLI. Ask the human, in one message:
+Check the Claude connection on the owner account. This reads the account with
+the EAS CLI login (or `EXPO_TOKEN`) and never prints the token:
 
-1. "Does the Expo account that owns `<owner>/<slug>` have Expo Simulators
-   access? (https://docs.expo.dev/eas/simulators/)"
-2. "Is Claude connected on that Expo account? The persona jobs are EAS
-   `agent` jobs with `agent_kind: claude-code` and use the account's Claude
-   connection."
+```sh
+node -e "
+const fs=require('fs'),os=require('os');const t=process.env.EXPO_TOKEN;
+const h=t?{authorization:'Bearer '+t}:{'expo-session':JSON.parse(fs.readFileSync(os.homedir()+'/.expo/state.json','utf8')).auth.sessionSecret};
+fetch('https://api.expo.dev/graphql',{method:'POST',headers:{'content-type':'application/json',...h},body:JSON.stringify({query:'query(\$n:String!){account{byName(accountName:\$n){agentProviderConnections{provider status expiresAt}}}}',variables:{n:process.argv[1]}})})
+.then(r=>r.json()).then(j=>{if(j.errors)throw new Error(j.errors[0].message);
+const c=j.data.account.byName.agentProviderConnections.filter(c=>c.provider==='ANTHROPIC');console.log(JSON.stringify(c));
+console.log(c.some(c=>c.status==='VALID'&&(!c.expiresAt||new Date(c.expiresAt)>new Date()))?'claude: connected':'claude: NOT connected')})" "<account>"
+```
+
+`claude: NOT connected` covers no connection, `INVALID`, `UNABLE_TO_VERIFY`
+and an `expiresAt` in the past. Then the human must connect Claude again on
+that account in the Expo dashboard (account settings on expo.dev), and you
+run the check again.
+
+A light probe for Simulators access: `npx eas-cli@latest simulator:list --json`.
+If it fails with an access or permission error, the access is missing. A pass
+does not prove the access, so still ask.
+
+Ask the human, in one message:
+
+1. "Does the Expo account `<account>` have Expo Simulators access?
+   (https://docs.expo.dev/eas/simulators/)"
+2. Only if the check failed: "Claude is not connected (or the connection
+   expired) on `<account>`. Please connect Claude again in that account's
+   settings on expo.dev, then tell me."
 3. "A run with `max_minutes=5` uses up to 25 simulator minutes and one iOS
    simulator build. May I start one?"
 
-Fill in `<owner>/<slug>` from step 2. Wait for a yes to all three. If the
-human says no to 1 or 2, stop here and report what is set up.
-
-A light probe for item 1: `npx eas-cli@latest simulator:list --json`. If it
-fails with an access or permission error, Simulators access is missing.
+Wait for a yes to each. If the human says no to 1 or 2, stop here and report
+what is set up.
 
 ## 8. Validate and start one run
 
@@ -209,6 +264,7 @@ Tell the human, in at most six lines:
 - the files you added or changed (`.eas/persona/`, two workflows, `personas/`,
   `eas.json`, and the app config if step 2 changed it);
 - the five goals you wrote;
+- any `cli.appVersionSource` or bundle identifier you added;
 - where results appear: the **Personas** doc on the run page lists each job's
   status, and each `Persona <name>` agent job's log holds its report;
 - how to run again:
