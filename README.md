@@ -41,6 +41,11 @@ fixed 40-minute simulator budget.
    agent jobs cannot use it. An account holds one connection per provider, so
    delete the expired one and connect Claude again in the account settings on
    expo.dev. [SETUP.md](SETUP.md) step 7 checks it.
+
+   `check-claude.mjs` and `reports.mjs` in `.eas/persona/` call Expo's GraphQL
+   API with fields that are not documented and can change. They use
+   `EXPO_TOKEN`, or else the EAS CLI login in `~/.expo/state.json`. Monorepos
+   are not tested yet.
    [EAS setup](https://docs.expo.dev/eas/workflows/get-started/)
 2. Add the `preview-simulator` build profile to your app's `eas.json`. It
    should produce an iOS Simulator build that launches with its own JS bundle.

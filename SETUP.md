@@ -21,7 +21,7 @@ The app root holds `package.json` with `expo` in `dependencies`, and an
 folder, not the repo root. Run every later command from the app root.
 
 ```sh
-node -e "const p=require('./package.json');if(!(p.dependencies||{}).expo)throw new Error('expo is not a dependency here')"
+node -e 'const p=require("./package.json");if(!(p.dependencies||{}).expo)throw new Error("expo is not a dependency here")'
 ls app.json app.config.js app.config.ts 2>/dev/null
 git rev-parse --show-toplevel
 ```
@@ -33,11 +33,12 @@ third prints a path. If there is no git repo, ask the human whether to run
 ## 2. Choose the account, then check the EAS project
 
 ```sh
-npx eas-cli@latest whoami | sed '/@/d'
-npx expo config --json | node -e "const c=JSON.parse(require('fs').readFileSync(0));console.log(JSON.stringify({projectId:c.extra?.eas?.projectId,owner:c.owner,slug:c.slug,bundleIdentifier:c.ios?.bundleIdentifier}))"
+set -o pipefail; npx eas-cli@latest whoami | sed '/@/d'
+npx expo config --json | node -e 'const c=JSON.parse(require("fs").readFileSync(0));console.log(JSON.stringify({projectId:c.extra?.eas?.projectId,owner:c.owner,slug:c.slug,bundleIdentifier:c.ios?.bundleIdentifier}))'
 ```
 
-The `sed` keeps the email address out of the log. It prints the username and
+The `sed` keeps the email address out of the log, and `pipefail` keeps a
+failed `whoami` from looking like a pass. It prints the username and
 the accounts you can use.
 
 - `whoami` fails: ask the human to run `npx eas-cli@latest login`, or to set
@@ -46,7 +47,8 @@ the accounts you can use.
   command (`npm install`, `yarn`, `pnpm install` or `bun install`, by lockfile),
   then run it again.
 - `projectId` is set: the account that owns the project is `owner`, or the
-  username if `owner` is empty. Use that account below.
+  `whoami` username if `owner` is empty (a personal account often has no
+  `owner`). Use that account below.
 - `projectId` is missing: ask the human which account must own the project.
   List the accounts from `whoami`, and say that this account needs Expo
   Simulators access and a valid Claude connection (step 7). Then run
@@ -59,7 +61,7 @@ Then set the iOS bundle identifier, or the iOS build fails. Compute it from
 the owner and slug (lowercase, only letters, digits and dots):
 
 ```sh
-node -e "const [o,s]=process.argv.slice(1).map(x=>x.toLowerCase().replace(/[^a-z0-9]/g,'').replace(/^(\d)/,'a\$1'));console.log('com.'+o+'.'+s)" "<account>" "<slug>"
+node -e 'const [o,s]=process.argv.slice(1).map(x=>x.toLowerCase().replace(/[^a-z0-9]/g,"").replace(/^(\d)/,"a$1"));console.log("com."+o+"."+s)' "<account>" "<slug>"
 ```
 
 - `bundleIdentifier` is missing and the app has `app.json`: add
@@ -71,17 +73,22 @@ node -e "const [o,s]=process.argv.slice(1).map(x=>x.toLowerCase().replace(/[^a-z
   before the human chose a different account): compute it again and replace it.
   Never change an identifier the app already had.
 
-Check: running the `expo config` command again prints a `projectId`, the
-chosen `owner`, and a `bundleIdentifier`.
+Check: running the `expo config` command again prints a `projectId` and a
+`bundleIdentifier`. `owner` is the chosen account, or empty when that account
+is the `whoami` username.
 
 ## 3. Get the Persona Swarm files
 
-Clone into a temporary folder. The files are on branch `initial` until pull
+Clone into a fixed temporary folder. Shell variables may not survive between
+your commands, so start every later command that uses `PS_SRC` with
+`PS_SRC="${TMPDIR:-/tmp}/persona-swarm-src"` (the first line below). The files are on branch `initial` until pull
 request #1 merges into `main`; this takes `main` if it has them, and
 `initial` otherwise:
 
 ```sh
-PS_SRC="$(mktemp -d)/persona-swarm"
+PS_SRC="${TMPDIR:-/tmp}/persona-swarm-src"
+rm -rf "$PS_SRC"
+export GIT_TERMINAL_PROMPT=0
 git clone --depth 1 https://github.com/colin-hunt/persona-swarm.git "$PS_SRC"
 [ -f "$PS_SRC/.eas/persona/render.mjs" ] || { rm -rf "$PS_SRC"; git clone --depth 1 --branch initial https://github.com/colin-hunt/persona-swarm.git "$PS_SRC"; }
 ```
@@ -107,8 +114,9 @@ If that lists anything, Persona Swarm (or a folder with the same name) is
 already here: show the human and ask before you replace it. Otherwise:
 
 ```sh
+PS_SRC="${TMPDIR:-/tmp}/persona-swarm-src"
 mkdir -p .eas/persona .eas/workflows personas
-cp "$PS_SRC/.eas/persona/prompt.md" "$PS_SRC/.eas/persona/render.mjs" "$PS_SRC/.eas/persona/reports.mjs" .eas/persona/
+cp "$PS_SRC"/.eas/persona/* .eas/persona/
 cp "$PS_SRC/.eas/workflows/persona-swarm.yml" "$PS_SRC/.eas/workflows/persona-run.yml" .eas/workflows/
 cp "$PS_SRC"/personas/*.yaml "$PS_SRC/personas/_SCHEMA.md" personas/
 ```
@@ -117,49 +125,30 @@ Keep the app's other files in `.eas/workflows/`. The two workflows refer to
 each other and to these paths; do not rename or move them.
 
 Check: `ls .eas/persona .eas/workflows personas` shows `prompt.md`,
-`render.mjs`, `reports.mjs`, both workflow files, `_app.yaml`, `_SCHEMA.md` and five persona
+`render.mjs`, `reports.mjs`, `check-claude.mjs`, `merge-eas-json.mjs`,
+`expo-api.mjs`, both workflow files, `_app.yaml`, `_SCHEMA.md` and five persona
 files.
 
 ## 5. Add the `preview-simulator` build profile
 
-Take path A or path B, not both.
-
-**A. The app has no `eas.json`.** Write this file:
-
-```json
-{
-  "cli": { "appVersionSource": "remote" },
-  "build": {
-    "preview-simulator": { "environment": "preview", "ios": { "simulator": true } }
-  }
-}
-```
-
-**B. The app has an `eas.json`.** Merge the profile in. This keeps every
-existing key and profile:
+Run:
 
 ```sh
-node -e "
-const fs=require('fs');const f='eas.json';const j=JSON.parse(fs.readFileSync(f,'utf8'));
-j.build??={};j.cli??={};if(!j.cli.appVersionSource){j.cli.appVersionSource='local';console.log('added cli.appVersionSource local')}const p=j.build['preview-simulator'];
-if(p&&!(p.ios&&p.ios.simulator===true)){console.error('preview-simulator exists but is not an iOS simulator build. Ask the human.');process.exit(1)}
-j.build['preview-simulator']=p??{environment:'preview',ios:{simulator:true}};
-fs.writeFileSync(f,JSON.stringify(j,null,2)+'\n');console.log(JSON.stringify(j.build['preview-simulator']))"
+node .eas/persona/merge-eas-json.mjs
 ```
 
-Without `cli.appVersionSource`, EAS warns on every build. The command sets it
-to `local`, which keeps the app's versions in its app config. Tell the human
-in step 9. If `eas.json` has comments, the command fails on parse: make the
-same changes by hand.
+- No `eas.json`: it creates one with the profile and
+  `cli.appVersionSource` `remote`.
+- An existing `eas.json`: it adds the profile, and `cli.appVersionSource`
+  `local` if that is missing (EAS warns on every build without it; `local`
+  keeps the app's versions in its app config). It keeps every other key and
+  profile, but rewrites the file with 2-space indents. Tell the human in step 9.
+- It fails if `eas.json` has comments, or if a `preview-simulator` profile is
+  there but is not an iOS simulator build. Then make the changes by hand, or ask
+  the human.
 
-Check, for both paths:
-
-```sh
-node -e "const j=require('./eas.json');const p=j.build['preview-simulator'];if(p?.ios?.simulator!==true||!j.cli?.appVersionSource)throw new Error('eas.json is not ready');console.log('eas.json ok:',Object.keys(j.build).join(', '))"
-```
-
-It prints `eas.json ok:` and the profile names. For path B, every profile the
-app had before is still in that list.
+Check: it ends with `profiles:` and the profile names. Every profile the app
+had before is still in that list.
 
 The workflows build in the EAS `preview` environment. If the app needs
 environment variables to build or start (API URLs, keys), list them with
@@ -223,26 +212,23 @@ Check: every persona renders. Run:
 for p in first-timer skeptic returning-lapsed power-user low-vision; do
   APP_ID=check BUILD_ID=check node .eas/persona/render.mjs "$p" > /dev/null && echo "$p ok"
 done
-grep -n -i -E "checklist|errand|make a list" personas/*.yaml
+grep -n -i -E "checklist|errand|list" personas/*.yaml || true
 ```
 
-Each persona prints `ok`. The `grep` prints nothing, unless this app is
-itself about checklists or errands.
+Each persona prints `ok`. Read each line the `grep` prints: change it if it
+is about a checklist app and this app is not one.
 
 ## 7. Check what only the human can set up
 
-Check the Claude connection on the owner account. This reads the account with
-the EAS CLI login (or `EXPO_TOKEN`) and never prints the token:
+Check the Claude connection on the owner account:
 
 ```sh
-node -e "
-const fs=require('fs'),os=require('os');const t=process.env.EXPO_TOKEN;
-const h=t?{authorization:'Bearer '+t}:{'expo-session':JSON.parse(fs.readFileSync(os.homedir()+'/.expo/state.json','utf8')).auth.sessionSecret};
-fetch('https://api.expo.dev/graphql',{method:'POST',headers:{'content-type':'application/json',...h},body:JSON.stringify({query:'query(\$n:String!){account{byName(accountName:\$n){agentProviderConnections{provider status expiresAt}}}}',variables:{n:process.argv[1]}})})
-.then(r=>r.json()).then(j=>{if(j.errors)throw new Error(j.errors[0].message);
-const c=j.data.account.byName.agentProviderConnections.filter(c=>c.provider==='ANTHROPIC');console.log(JSON.stringify(c));
-console.log(c.some(c=>c.status==='VALID'&&(!c.expiresAt||new Date(c.expiresAt)>new Date()))?'claude: connected':'claude: NOT connected')})" "<account>"
+node .eas/persona/check-claude.mjs "<account>"
 ```
+
+It reads the account through the Expo API with `EXPO_TOKEN` if set, or else
+the EAS CLI login, and never prints the token. Prefer `EXPO_TOKEN` if the
+human does not want you to read the CLI login.
 
 `claude: NOT connected` covers no connection, `INVALID`, `UNABLE_TO_VERIFY`
 and an `expiresAt` in the past. Then the human must connect Claude again on
@@ -281,6 +267,10 @@ Check: both pass. Fix and repeat until they do. Then start one run:
 npx eas-cli@latest workflow:run .eas/workflows/persona-swarm.yml -F max_minutes=5 --non-interactive
 ```
 
+`workflow:run` uploads the whole app folder, including uncommitted and
+untracked files. `max_minutes` limits only the simulator minutes, not the
+build.
+
 Check: the command prints a link to the run on expo.dev. Keep it. Do not wait
 for the run to finish; the first run also builds the app.
 
@@ -311,4 +301,4 @@ Tell the human, in at most six lines:
   `npx eas-cli@latest workflow:run .eas/workflows/persona-swarm.yml -F max_minutes=15`.
 
 Offer to commit the new files on a branch. Do not commit without a yes.
-Remove the temporary clone: `rm -rf "$PS_SRC"`.
+Remove the temporary clone: `rm -rf "${TMPDIR:-/tmp}/persona-swarm-src"`.

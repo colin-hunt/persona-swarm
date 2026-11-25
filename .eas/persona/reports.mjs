@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 
-import fs from 'node:fs';
-import os from 'node:os';
-import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { expoQuery, runCli } from './expo-api.mjs';
+
+export const OUTCOMES = ['goal-achieved', 'goal-achieved-with-friction', 'abandoned', 'wall', 'blocked-by-defect', 'blocked-by-environment', 'inconclusive-timeout'];
 
 const QUERY = `query($id: ID!) { workflowRuns { byId(workflowRunId: $id) { status jobs { key status childWorkflowRun { jobs { key status turtleJobRun { logFileUrls } } } } } } }`;
 
@@ -21,15 +21,11 @@ export function reportFromLog(text) {
       return [];
     }
   });
-  const report = messages.filter((m) => m.includes('persona_report:')).at(-1);
-  if (!report) return null;
-  return { outcome: report.match(/^outcome: *(\S+)/m)?.[1] ?? 'unknown', text: report };
-}
-
-function authHeaders() {
-  if (process.env.EXPO_TOKEN) return { authorization: `Bearer ${process.env.EXPO_TOKEN}` };
-  const state = JSON.parse(fs.readFileSync(path.join(os.homedir(), '.expo', 'state.json'), 'utf8'));
-  return { 'expo-session': state.auth.sessionSecret };
+  for (const text of messages.reverse()) {
+    const outcome = text.match(/^outcome: *(\S+)\s*$/m)?.[1];
+    if (/^persona_report: 1\s*$/m.test(text) && OUTCOMES.includes(outcome)) return { outcome, text };
+  }
+  return null;
 }
 
 async function main() {
@@ -38,29 +34,19 @@ async function main() {
     console.error('Usage: node .eas/persona/reports.mjs <workflow run URL or ID> [--full]');
     process.exit(1);
   }
-  const response = await fetch('https://api.expo.dev/graphql', {
-    method: 'POST',
-    headers: { 'content-type': 'application/json', ...authHeaders() },
-    body: JSON.stringify({ query: QUERY, variables: { id } }),
-  });
-  const json = await response.json();
-  if (json.errors) throw new Error(json.errors[0].message);
-  const run = json.data.workflowRuns.byId;
+  const run = (await expoQuery(QUERY, { id })).workflowRuns.byId;
+  if (!run) throw new Error(`Workflow run ${id} not found, or this login cannot read it.`);
   console.log(`run ${id}: ${run.status}`);
   for (const job of run.jobs.filter((j) => j.key.startsWith('persona_'))) {
     const drive = job.childWorkflowRun?.jobs.find((j) => j.key === 'drive');
     let report = null;
     for (const url of drive?.turtleJobRun?.logFileUrls ?? []) {
-      report = reportFromLog(await (await fetch(url)).text()) ?? report;
+      const log = await fetch(url);
+      if (log.ok) report = reportFromLog(await log.text()) ?? report;
     }
     console.log(`${job.key}: job ${job.status}, outcome ${report?.outcome ?? 'no report yet'}`);
     if (report && process.argv.includes('--full')) console.log(`\n${report.text}\n`);
   }
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  main().catch((error) => {
-    console.error(error.message);
-    process.exit(1);
-  });
-}
+if (process.argv[1] === fileURLToPath(import.meta.url)) runCli(main);

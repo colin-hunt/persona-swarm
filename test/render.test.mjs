@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { test } from 'node:test';
 
 import { render, validate, validateApp } from '../.eas/persona/render.mjs';
@@ -111,7 +112,34 @@ test('reports: the run ID comes from a URL or a bare ID', async () => {
 test('reports: the last persona_report message in a log is the report', async () => {
   const { reportFromLog } = await import('../.eas/persona/reports.mjs');
   const line = (msg) => JSON.stringify({ msg });
-  const log = [line('Agent: prompt mentions persona_report'), 'not json', line('Agent: report\npersona_report: 1\noutcome: abandoned\n')].join('\n');
+  const log = ['not json', line('Agent: report\npersona_report: 1\noutcome: abandoned\n'), line('done')].join('\n');
   assert.equal(reportFromLog(log).outcome, 'abandoned');
   assert.equal(reportFromLog(line('setup')), null);
+});
+
+test('reports: the prompt template is not taken for a report', async () => {
+  const { reportFromLog } = await import('../.eas/persona/reports.mjs');
+  const template = fs.readFileSync(new URL('../.eas/persona/prompt.md', import.meta.url), 'utf8');
+  assert.equal(reportFromLog(JSON.stringify({ msg: template })), null);
+});
+
+test('check-claude: only a valid, unexpired Anthropic connection counts', async () => {
+  const { claudeConnected } = await import('../.eas/persona/check-claude.mjs');
+  const now = new Date('2026-11-25T00:00:00Z');
+  assert.equal(claudeConnected([], now), false);
+  assert.equal(claudeConnected([{ provider: 'ANTHROPIC', status: 'INVALID', expiresAt: null }], now), false);
+  assert.equal(claudeConnected([{ provider: 'ANTHROPIC', status: 'VALID', expiresAt: '2026-11-24T06:39:37Z' }], now), false);
+  assert.equal(claudeConnected([{ provider: 'OPENAI', status: 'VALID', expiresAt: null }], now), false);
+  assert.equal(claudeConnected([{ provider: 'ANTHROPIC', status: 'VALID', expiresAt: '2026-12-24T00:00:00Z' }], now), true);
+});
+
+test('merge-eas-json: adds the profile and version source, keeps other profiles, refuses a non-simulator profile', async () => {
+  const { mergeEasJson } = await import('../.eas/persona/merge-eas-json.mjs');
+  const json = { build: { production: { autoIncrement: true } } };
+  assert.equal(mergeEasJson(json).length, 2);
+  assert.deepEqual(json.build.production, { autoIncrement: true });
+  assert.equal(json.build['preview-simulator'].ios.simulator, true);
+  assert.equal(json.cli.appVersionSource, 'local');
+  assert.deepEqual(mergeEasJson(json), []);
+  assert.throws(() => mergeEasJson({ build: { 'preview-simulator': { ios: {} } } }));
 });
