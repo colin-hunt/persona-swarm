@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { test } from 'node:test';
 
-import { render, validate, validateApp } from '../.eas/persona/render.mjs';
+import { render, validate, validateApp, validateTask } from '../.eas/persona/render.mjs';
 
 const app = { purpose: 'PURPOSE-SENTENCE', vocabulary: 'VOCABULARY-LIST' };
 const run = { appId: 'app-1', buildId: 'build-1', commit: 'abcdef1234', maxMinutes: '40' };
@@ -11,7 +11,6 @@ const persona = (over = {}) => ({
   knowledge_level: 'blind',
   knows: [],
   believes: ['corners add things'],
-  goal: 'Make a checklist',
   tech_literacy: 'low',
   reading: 'skips',
   patience: { actions: 15, dead_ends: 2 },
@@ -20,8 +19,17 @@ const persona = (over = {}) => ({
   notes: 'SECRET-NOTES',
   ...over,
 });
-const prompt = (p, runValues = run, appBrief = app) => render({
-  id: 'tester', persona: p, app: appBrief, run: runValues, instructions: '# Instructions',
+const task = (over = {}) => ({
+  label: 'First list',
+  start: 'fresh',
+  goal: 'TASK-GOAL',
+  done_when: 'DONE-WHEN',
+  notes: 'TASK-NOTES',
+  ...over,
+});
+const account = { username: 'tester@example.com', password: 'PASSWORD-1' };
+const prompt = (p, runValues = run, appBrief = app, t = task()) => render({
+  id: 'tester', persona: p, taskId: 'first-list', task: t, account, app: appBrief, run: runValues, instructions: '# Instructions',
 });
 
 test('a valid persona has no errors', () => {
@@ -29,11 +37,39 @@ test('a valid persona has no errors', () => {
 });
 
 test('missing keys, bad values and unknown keys are each reported', () => {
-  const errors = validate({ ...persona({ reading: 'scans', patience: { actions: 0 } }), goal: undefined, id: 'x' });
-  assert.ok(errors.some((e) => e.includes('"goal"')));
+  const errors = validate({ ...persona({ reading: 'scans', patience: { actions: 0 } }), voice: undefined, id: 'x' });
+  assert.ok(errors.some((e) => e.includes('"voice"')));
   assert.ok(errors.some((e) => e.includes('"reading"')));
   assert.ok(errors.some((e) => e.includes('"patience"')));
   assert.ok(errors.some((e) => e.includes('Unknown key "id"')));
+});
+
+test('a persona no longer carries a goal; the task does', () => {
+  assert.ok(validate(persona({ goal: 'x' })).some((e) => e.includes('Unknown key "goal"')));
+  assert.deepEqual(validateTask(task()), []);
+  const errors = validateTask({ ...task({ start: 'logged-in' }), done_when: undefined, steps: [] });
+  assert.ok(errors.some((e) => e.includes('"start"')));
+  assert.ok(errors.some((e) => e.includes('"done_when"')));
+  assert.ok(errors.some((e) => e.includes('Unknown key "steps"')));
+});
+
+test('the task sets the goal, the success check and the session name', () => {
+  const text = prompt(persona());
+  assert.ok(text.includes('### What you came to do\n\nTASK-GOAL'));
+  assert.ok(text.includes('DONE-WHEN'));
+  assert.ok(text.includes('- task: `first-list`'));
+  assert.ok(text.includes('"Persona tester first-list at abcdef1"'));
+  assert.ok(!text.includes('TASK-NOTES'));
+});
+
+test('only a signed-in task gets the sign-in step and the account', () => {
+  const fresh = prompt(persona());
+  assert.ok(!fresh.includes('## Sign in'));
+  assert.ok(!fresh.includes('PASSWORD-1'));
+  const signedIn = prompt(persona(), run, app, task({ start: 'signed-in' }));
+  assert.ok(signedIn.includes('## Sign in before the drive'));
+  assert.ok(signedIn.includes('`tester@example.com`'));
+  assert.ok(signedIn.includes('`PASSWORD-1`'));
 });
 
 test('a blind persona may not know anything', () => {
@@ -80,7 +116,6 @@ test('the run block carries the session values and a time limit inside the cap',
   const text = prompt(persona());
   assert.ok(text.includes('`appId` app-1'));
   assert.ok(text.includes('`buildId` build-1'));
-  assert.ok(text.includes('"Persona tester at abcdef1"'));
   assert.ok(text.includes('`maxDurationMinutes` 40'));
   assert.ok(text.includes('stop driving 30 minutes'));
   assert.ok(text.includes('At most 15 actions'));

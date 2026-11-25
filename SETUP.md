@@ -4,8 +4,10 @@ You are a coding agent. Follow these steps in order, in the user's Expo app.
 Run each command, then do its check. If a check fails and the step does not
 say how to fix it, stop and tell the human what failed. Do not skip ahead.
 
-The result: five persona jobs that drive the app on cloud iOS simulators and
-report where each persona hesitates or gives up. Source:
+The result: five persona jobs that each try one task (by default `main`, the
+app's first task) on cloud iOS simulators and report where each persona
+hesitates or gives up. Personas in `personas/` say who uses the app; tasks in
+`tasks/` say what they try to do. Source:
 https://github.com/colin-hunt/persona-swarm
 
 Rules for the whole setup:
@@ -107,7 +109,7 @@ lists both files.
 ## 4. Copy the files into the app
 
 ```sh
-ls .eas/persona .eas/workflows/persona-swarm.yml .eas/workflows/persona-run.yml personas 2>/dev/null
+ls .eas/persona .eas/workflows/persona-swarm.yml .eas/workflows/persona-run.yml personas tasks 2>/dev/null
 ```
 
 If that lists anything, Persona Swarm (or a folder with the same name) is
@@ -115,19 +117,21 @@ already here: show the human and ask before you replace it. Otherwise:
 
 ```sh
 PS_SRC="${TMPDIR:-/tmp}/persona-swarm-src"
-mkdir -p .eas/persona .eas/workflows personas
+mkdir -p .eas/persona .eas/workflows personas tasks
 cp "$PS_SRC"/.eas/persona/* .eas/persona/
 cp "$PS_SRC/.eas/workflows/persona-swarm.yml" "$PS_SRC/.eas/workflows/persona-run.yml" .eas/workflows/
 cp "$PS_SRC"/personas/*.yaml "$PS_SRC/personas/_SCHEMA.md" personas/
+cp "$PS_SRC"/tasks/*.yaml "$PS_SRC/tasks/_SCHEMA.md" tasks/
 ```
 
 Keep the app's other files in `.eas/workflows/`. The two workflows refer to
 each other and to these paths; do not rename or move them.
 
-Check: `ls .eas/persona .eas/workflows personas` shows `prompt.md`,
+Check: `ls .eas/persona .eas/workflows personas tasks` shows `prompt.md`,
 `render.mjs`, `reports.mjs`, `check-claude.mjs`, `merge-eas-json.mjs`,
 `expo-api.mjs`, both workflow files, `_app.yaml`, `_SCHEMA.md` and five persona
-files.
+files in `personas/`, and `_SCHEMA.md`, `main.yaml` and `finish-an-item.yaml`
+in `tasks/`.
 
 ## 5. Add the `preview-simulator` build profile
 
@@ -155,7 +159,7 @@ environment variables to build or start (API URLs, keys), list them with
 `npx eas-cli@latest env:list --environment preview` and tell the human which
 are missing; never invent values.
 
-## 6. Describe the app and fit the personas to it
+## 6. Describe the app and write its tasks
 
 Read the app's `README.md`, its app config (`name`, `description`) and its
 main screens or routes (`app/`, `src/screens/` or similar). From them, write
@@ -170,53 +174,58 @@ vocabulary: |
   - 3 to 8 lines, using the labels the app shows.
 ```
 
-Then rewrite the sample goals, which were written for a checklist app. In
-each of the five persona files, replace `goal` with a task that persona
-can try on a fresh install of this app, in their words, with no screen or
-feature names. Pick the app's main task (the first thing a new user would do).
+The sample tasks were written for a checklist app. Delete
+`tasks/finish-an-item.yaml`, then rewrite `tasks/main.yaml` as the app's main
+task: the first thing a new user would do. `tasks/_SCHEMA.md` has the keys.
 
-For every other key, one rule: keep a line that describes the person (habits,
-patience, refusals, voice); delete a line that claims something about this
-app that is not true (a feature, saved data). Add no app facts to a `blind`
-persona.
+```yaml
+label: <short name>
+start: fresh
+goal: "<what the person wants, in their words, with no screen or feature names>"
+done_when: >-
+  <what is on screen once it is done>
+```
 
-| File | Goal shape |
-| --- | --- |
-| `first-timer.yaml` | Do the main task once. |
-| `skeptic.yaml` | Try the main task without giving personal information. |
-| `returning-lapsed.yaml` | Do the main task "the way I did last time". |
-| `power-user.yaml` | Do the main task in as few taps as possible. |
-| `low-vision.yaml` | Do the main task, with one concrete step that needs two controls. |
+If the app needs an account before any use, make `main` its sign-up, with
+`start: fresh`. Then add one or two more tasks for the app's next most
+important flows (for example, after sign-up: the first real thing a user
+does). Use `start: signed-in` for a task that needs an account or saved data;
+those need a test account (step 7).
 
 If the app is still a starter template (for example the `create-expo-app`
-tabs screens), it has no real task. Use these goals exactly:
+tabs screens), it has no real task. Write `tasks/main.yaml` exactly as:
 
-| File | Goal for a starter app |
-| --- | --- |
-| `first-timer.yaml` | "Find out what this app does and try each part of it once" |
-| `skeptic.yaml` | "Find out what this app does without giving it any personal information" |
-| `returning-lapsed.yaml` | "Look around the app again and see what changed since I last used it" |
-| `power-user.yaml` | "Visit every part of the app in as few taps as possible" |
-| `low-vision.yaml` | "Find out what this app does and open two different parts of it" |
+```yaml
+label: Explore the app
+start: fresh
+goal: "Find out what this app does and try each part of it once"
+done_when: >-
+  Every tab or main screen has been opened at least once.
+```
 
 For `_app.yaml`, write `purpose: An Expo starter app with a few sample screens.`
 and list the visible tab names under `vocabulary`. Tell the human that the
 results describe the template until the app has its own screens.
 
-If the app needs a sign-in before any use, say so to the human: most personas
-will end as `wall`, which is a true result but may not be what they want.
+In each persona file, keep a line that describes the person (habits,
+patience, refusals, voice) and delete a line that claims something about this
+app that is not true (a feature, saved data). Add no app facts to a `blind`
+persona. Personas have no `goal`; the task gives it.
 
-Check: every persona renders. Run:
+Check: every persona renders with every `fresh` task. Run, with each task ID
+in place of `main`:
 
 ```sh
 for p in first-timer skeptic returning-lapsed power-user low-vision; do
-  APP_ID=check BUILD_ID=check node .eas/persona/render.mjs "$p" > /dev/null && echo "$p ok"
+  APP_ID=check BUILD_ID=check node .eas/persona/render.mjs "$p" main > /dev/null && echo "$p ok"
 done
-grep -n -i -E "checklist|errand|list" personas/*.yaml || true
+grep -n -i -E "checklist|errand|list" personas/*.yaml tasks/*.yaml || true
 ```
 
 Each persona prints `ok`. Read each line the `grep` prints: change it if it
-is about a checklist app and this app is not one.
+is about a checklist app and this app is not one. To check a `signed-in` task
+before the human sets the account, add `PERSONA_TEST_USERNAME=check
+PERSONA_TEST_PASSWORD=check` before `node`.
 
 ## 7. Check what only the human can set up
 
@@ -248,11 +257,19 @@ Ask the rest in one message:
 2. Only if the check failed: "Claude is not connected (or the connection
    expired) on `<account>`. Please connect Claude again in that account's
    settings on expo.dev, then tell me."
-3. "A run with `max_minutes=5` uses up to 25 simulator minutes and one iOS
+3. Only if a task has `start: signed-in`: "Task `<id>` starts signed in. Please
+   create a test account that only these tests use (with the data the task
+   needs, such as <example>), and add it to the EAS `preview` environment:
+   `npx eas-cli@latest env:create --environment preview --name PERSONA_TEST_USERNAME --value '<username>' --visibility sensitive`
+   and the same for `PERSONA_TEST_PASSWORD` with `--visibility secret`. The
+   password goes into the agent's prompt, so it can show in job logs." Do not
+   ask for the password yourself.
+4. "A run with `max_minutes=5` uses up to 25 simulator minutes and one iOS
    simulator build. May I start one?"
 
 Wait for a yes to each. If the human says no to 1 or 2, stop here and report
-what is set up.
+what is set up. If they say no to 3, the `signed-in` tasks cannot run yet; the
+`main` run in step 8 can.
 
 ## 8. Validate and start one run
 
@@ -261,7 +278,7 @@ npx eas-cli@latest workflow:validate .eas/workflows/persona-run.yml --non-intera
 npx eas-cli@latest workflow:validate .eas/workflows/persona-swarm.yml --non-interactive
 ```
 
-Check: both pass. Fix and repeat until they do. Then start one run:
+Check: both pass. Fix and repeat until they do. Then start one run of the `main` task:
 
 ```sh
 npx eas-cli@latest workflow:run .eas/workflows/persona-swarm.yml -F max_minutes=5 --non-interactive
@@ -292,13 +309,13 @@ Tell the human, in at most six lines:
 - the run URL from step 8;
 - the files you added or changed (`.eas/persona/`, two workflows, `personas/`,
   `eas.json`, and the app config if step 2 changed it);
-- the five goals you wrote;
+- the tasks you wrote (ID and goal) and whether a test account is still needed;
 - any `cli.appVersionSource` or bundle identifier you added;
 - where results appear: `node .eas/persona/reports.mjs <run URL>`, or on the
   run page, the **Personas** doc and the `drive` job inside each
   `persona_<name>` job (for example `persona_first_timer`);
-- how to run again:
-  `npx eas-cli@latest workflow:run .eas/workflows/persona-swarm.yml -F max_minutes=15`.
+- how to run again, or run another task:
+  `npx eas-cli@latest workflow:run .eas/workflows/persona-swarm.yml -F max_minutes=15 -F task=<task id>`.
 
 Offer to commit the new files on a branch. Do not commit without a yes.
 Remove the temporary clone: `rm -rf "${TMPDIR:-/tmp}/persona-swarm-src"`.

@@ -6,7 +6,9 @@ Start each ID with a letter or digit.
 
 `.eas/persona/render.mjs` validates the persona and renders its prompt. Each
 field should affect a decision the persona makes or how they describe it.
-Use the persona's own words for their task and assumptions.
+Use the persona's own words for their assumptions. What the persona tries
+to do comes from a task in `tasks/` (see [tasks/_SCHEMA.md](../tasks/_SCHEMA.md)),
+so the same person can run every test.
 
 ## Keys
 
@@ -16,7 +18,6 @@ Use the persona's own words for their task and assumptions.
 | `knowledge_level` | `blind` \| `briefed` \| `expert` | What the persona is told about the app (below). |
 | `knows` | list | Facts about the app the persona was told, in their own words. Must be empty for `blind`. Leave a feature out to test whether it is found; put it in to test whether it is usable. |
 | `believes` | list | Assumptions they bring, which may be wrong, usually habits from other apps. Each contradiction on screen is a finding. |
-| `goal` | string | What they came to do, in their words. No feature or screen names. |
 | `tech_literacy` | `low` \| `medium` \| `high` | How they behave when stuck (below). |
 | `reading` | `skips` \| `skims` \| `reads` | How they treat text on screen (below). |
 | `patience.actions` | integer | Most actions before they give up. |

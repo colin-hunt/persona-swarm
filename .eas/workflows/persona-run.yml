@@ -6,6 +6,9 @@ on:
       persona:
         type: string
         required: true
+      task:
+        type: string
+        default: main
       build_id:
         type: string
         required: true
@@ -20,8 +23,10 @@ jobs:
   prompt:
     name: Write the prompt for ${{ inputs.persona }}
     type: custom
+    environment: preview
     env:
       PERSONA: ${{ inputs.persona }}
+      TASK: ${{ inputs.task }}
       APP_ID: ${{ app.id }}
       BUILD_ID: ${{ inputs.build_id }}
       GIT_COMMIT: ${{ inputs.commit }}
@@ -33,7 +38,7 @@ jobs:
       - id: render
         run: |
           set -eo pipefail
-          node .eas/persona/render.mjs "$PERSONA" > prompt.md
+          node .eas/persona/render.mjs "$PERSONA" "$TASK" > prompt.md
           echo "prompt: $(wc -c < prompt.md) bytes"
           set-output text "$(cat prompt.md)"
 

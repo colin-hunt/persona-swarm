@@ -84,7 +84,7 @@ Leave out `noticed` friction and steps that went as expected. For
 and one sentence, then the record.
 
 ````markdown
-**`<persona>` — `<outcome>`** · <label> · <actions>/<budget> actions
+**`<persona>` · `<task>` — `<outcome>`** · <label> · <actions>/<budget> actions
 
 <One paragraph: what they came to do and what happened.>
 
@@ -107,6 +107,7 @@ compared:
 ```yaml
 persona_report: 1
 persona: <persona>
+task: <task>
 outcome: <outcome>
 commit: <commit>
 build_id: <build>

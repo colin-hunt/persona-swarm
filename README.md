@@ -2,9 +2,11 @@
 
 Tell your agent: "Set up persona swarm in this app by following https://github.com/colin-hunt/persona-swarm/blob/main/SETUP.md"
 
-Persona Swarm runs the same Expo app build through several usability tests on
-cloud iOS simulators. Each agent gets a goal, a set of behaviours, and a budget
-for how long to keep trying. Its report records where it expected something
+Persona Swarm runs the same Expo app build through usability tests on cloud
+iOS simulators. A run picks one task (what to try, such as signing up or making
+a first meal plan) and gives it to every persona (who is trying: their habits,
+what they know, how patient they are). Each agent gets the task's goal, the
+persona's behaviours, and a budget for how long to keep trying. Its report records where it expected something
 different, how it recovered, and whether it reached the goal.
 
 EAS fingerprints the app and looks for a matching `preview-simulator` build.
@@ -71,7 +73,8 @@ fixed 40-minute simulator budget.
    `npx` when it runs. You can also copy [the tests](test/) to the app root
    and run `node --test`.
 4. Replace [`personas/_app.yaml`](personas/_app.yaml) with your app's purpose
-   and vocabulary. Edit the five sample goals to fit your app. Blind personas
+   and vocabulary. Copy [`tasks/`](tasks/) to the app root and write
+   `tasks/main.yaml` as your app's main task. Blind personas
    receive no app briefing. Briefed personas receive the purpose, and expert
    personas receive the purpose and vocabulary. Author notes stay in the YAML.
 5. From the app root, start a manual run and open it in the EAS dashboard.
@@ -80,10 +83,23 @@ fixed 40-minute simulator budget.
    npx eas-cli@latest workflow:run .eas/workflows/persona-swarm.yml -F max_minutes=15 --wait
    ```
 
+## Add a task
+
+1. Add `tasks/<id>.yaml` using [the schema](tasks/_SCHEMA.md): a `goal` in the
+   user's words, a `done_when` the agent can see on screen, and `start`.
+2. Use `start: fresh` for what a new user does (sign-up, onboarding). Use
+   `start: signed-in` for what needs an account or data (a first meal plan
+   after onboarding): the agent signs in to a test account first, as setup.
+   Set that account once as `PERSONA_TEST_USERNAME` and
+   `PERSONA_TEST_PASSWORD` in the EAS `preview` environment. The password
+   reaches the agent's prompt, so use an account made only for these tests.
+3. Run it: `npx eas-cli@latest workflow:run .eas/workflows/persona-swarm.yml -F task=<id>`.
+   One run tries one task with every persona.
+
 ## Add a persona
 
-1. Add `personas/<id>.yaml` using [the schema](personas/_SCHEMA.md). Give the
-   persona one task they can attempt on a fresh install.
+1. Add `personas/<id>.yaml` using [the schema](personas/_SCHEMA.md). Describe
+   the person, not a task: the run's task gives the goal.
 2. Copy a persona job in `.eas/workflows/persona-swarm.yml`. Give it a unique
    job ID and set `with.persona` to the YAML filename without its extension.
 3. In the same file, add the job ID to `sessions.after` and add a row that

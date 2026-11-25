@@ -7,6 +7,10 @@ on:
         type: string
         description: Cap on each simulator session, from 1 to 40 minutes
         default: '40'
+      task:
+        type: string
+        description: The task in tasks/ to run, without .yaml
+        default: main
 
 jobs:
   fingerprint:
@@ -56,6 +60,7 @@ jobs:
       persona: first-timer
       build_id: ${{ after.repack.outputs.build_id || after.build.outputs.build_id }}
       commit: ${{ after.repack.outputs.git_commit_hash || after.build.outputs.git_commit_hash || github.sha }}
+      task: ${{ inputs.task || 'main' }}
       max_minutes: ${{ inputs.max_minutes || '40' }}
 
   persona_skeptic:
@@ -66,6 +71,7 @@ jobs:
       persona: skeptic
       build_id: ${{ after.repack.outputs.build_id || after.build.outputs.build_id }}
       commit: ${{ after.repack.outputs.git_commit_hash || after.build.outputs.git_commit_hash || github.sha }}
+      task: ${{ inputs.task || 'main' }}
       max_minutes: ${{ inputs.max_minutes || '40' }}
 
   persona_returning_lapsed:
@@ -76,6 +82,7 @@ jobs:
       persona: returning-lapsed
       build_id: ${{ after.repack.outputs.build_id || after.build.outputs.build_id }}
       commit: ${{ after.repack.outputs.git_commit_hash || after.build.outputs.git_commit_hash || github.sha }}
+      task: ${{ inputs.task || 'main' }}
       max_minutes: ${{ inputs.max_minutes || '40' }}
 
   persona_power_user:
@@ -86,6 +93,7 @@ jobs:
       persona: power-user
       build_id: ${{ after.repack.outputs.build_id || after.build.outputs.build_id }}
       commit: ${{ after.repack.outputs.git_commit_hash || after.build.outputs.git_commit_hash || github.sha }}
+      task: ${{ inputs.task || 'main' }}
       max_minutes: ${{ inputs.max_minutes || '40' }}
 
   persona_low_vision:
@@ -96,6 +104,7 @@ jobs:
       persona: low-vision
       build_id: ${{ after.repack.outputs.build_id || after.build.outputs.build_id }}
       commit: ${{ after.repack.outputs.git_commit_hash || after.build.outputs.git_commit_hash || github.sha }}
+      task: ${{ inputs.task || 'main' }}
       max_minutes: ${{ inputs.max_minutes || '40' }}
 
   sessions:
@@ -113,7 +122,7 @@ jobs:
       md: |
         # Persona swarm
 
-        Build `${{ after.repack.outputs.build_id || after.build.outputs.build_id || 'none' }}` at `${{ after.repack.outputs.git_commit_hash || after.build.outputs.git_commit_hash || github.sha }}`.
+        Task `${{ inputs.task || 'main' }}`. Build `${{ after.repack.outputs.build_id || after.build.outputs.build_id || 'none' }}` at `${{ after.repack.outputs.git_commit_hash || after.build.outputs.git_commit_hash || github.sha }}`.
 
         | Persona | Job |
         |---|---|
