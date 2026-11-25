@@ -99,3 +99,19 @@ test('a short session leaves time to stop the simulator', () => {
   assert.ok(text.includes('`maxDurationMinutes` 1'));
   assert.ok(text.includes('stop driving 0.5 minutes'));
 });
+
+test('reports: the run ID comes from a URL or a bare ID', async () => {
+  const { runIdFrom } = await import('../.eas/persona/reports.mjs');
+  const id = '01a21084-f02b-7c73-9290-dab99cd53b5c';
+  assert.equal(runIdFrom(id), id);
+  assert.equal(runIdFrom(`https://expo.dev/projects/p/workflows/${id}`), id);
+  assert.equal(runIdFrom('nothing'), undefined);
+});
+
+test('reports: the last persona_report message in a log is the report', async () => {
+  const { reportFromLog } = await import('../.eas/persona/reports.mjs');
+  const line = (msg) => JSON.stringify({ msg });
+  const log = [line('Agent: prompt mentions persona_report'), 'not json', line('Agent: report\npersona_report: 1\noutcome: abandoned\n')].join('\n');
+  assert.equal(reportFromLog(log).outcome, 'abandoned');
+  assert.equal(reportFromLog(line('setup')), null);
+});

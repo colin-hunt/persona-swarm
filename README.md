@@ -12,7 +12,8 @@ On a match it repacks that build with the current commit's JavaScript. Otherwise
 it builds from scratch. Once the artifact is ready, EAS runs one reusable workflow
 per persona. Each gets its own simulator session. The final **Personas** doc
 lists the build and every job's status. Look in an agent job's log for its
-usability outcome, structured report, and session ID.
+usability outcome, structured report, and session ID, or run
+`node .eas/persona/reports.mjs <run URL> --full` to print every report.
 
 ## What a run costs
 
@@ -35,7 +36,11 @@ fixed 40-minute simulator budget.
    project. These workflows use EAS's built-in
    `agent` job with `agent_kind: claude-code` and the account's Claude
    connection. They require no workflow-specific EAS secrets. For a headless
-   CLI invocation, set `EXPO_TOKEN` in the calling environment.
+   CLI invocation, set `EXPO_TOKEN` in the calling environment. The Claude
+   connection can expire: it then shows `INVALID` after its `expiresAt` and
+   agent jobs cannot use it. An account holds one connection per provider, so
+   delete the expired one and connect Claude again in the account settings on
+   expo.dev. [SETUP.md](SETUP.md) step 7 checks it.
    [EAS setup](https://docs.expo.dev/eas/workflows/get-started/)
 2. Add the `preview-simulator` build profile to your app's `eas.json`. It
    should produce an iOS Simulator build that launches with its own JS bundle.

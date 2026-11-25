@@ -108,7 +108,7 @@ already here: show the human and ask before you replace it. Otherwise:
 
 ```sh
 mkdir -p .eas/persona .eas/workflows personas
-cp "$PS_SRC/.eas/persona/prompt.md" "$PS_SRC/.eas/persona/render.mjs" .eas/persona/
+cp "$PS_SRC/.eas/persona/prompt.md" "$PS_SRC/.eas/persona/render.mjs" "$PS_SRC/.eas/persona/reports.mjs" .eas/persona/
 cp "$PS_SRC/.eas/workflows/persona-swarm.yml" "$PS_SRC/.eas/workflows/persona-run.yml" .eas/workflows/
 cp "$PS_SRC"/personas/*.yaml "$PS_SRC/personas/_SCHEMA.md" personas/
 ```
@@ -117,14 +117,26 @@ Keep the app's other files in `.eas/workflows/`. The two workflows refer to
 each other and to these paths; do not rename or move them.
 
 Check: `ls .eas/persona .eas/workflows personas` shows `prompt.md`,
-`render.mjs`, both workflow files, `_app.yaml`, `_SCHEMA.md` and five persona
+`render.mjs`, `reports.mjs`, both workflow files, `_app.yaml`, `_SCHEMA.md` and five persona
 files.
 
 ## 5. Add the `preview-simulator` build profile
 
-If there is no `eas.json`, create it with
-`{ "cli": { "appVersionSource": "remote" }, "build": {} }` first. Then merge
-the profile in. This keeps every existing key and profile:
+Take path A or path B, not both.
+
+**A. The app has no `eas.json`.** Write this file:
+
+```json
+{
+  "cli": { "appVersionSource": "remote" },
+  "build": {
+    "preview-simulator": { "environment": "preview", "ios": { "simulator": true } }
+  }
+}
+```
+
+**B. The app has an `eas.json`.** Merge the profile in. This keeps every
+existing key and profile:
 
 ```sh
 node -e "
@@ -135,23 +147,24 @@ j.build['preview-simulator']=p??{environment:'preview',ios:{simulator:true}};
 fs.writeFileSync(f,JSON.stringify(j,null,2)+'\n');console.log(JSON.stringify(j.build['preview-simulator']))"
 ```
 
-If an existing `eas.json` has no `cli.appVersionSource`, EAS warns on every
-build. The command sets it to `local`, which keeps the app's versions in its
-app config. Tell the human in step 9.
+Without `cli.appVersionSource`, EAS warns on every build. The command sets it
+to `local`, which keeps the app's versions in its app config. Tell the human
+in step 9. If `eas.json` has comments, the command fails on parse: make the
+same changes by hand.
 
-If `eas.json` has comments, this command fails on parse: make the same changes
-by hand. Add `"cli": { "appVersionSource": "local" }` if `cli.appVersionSource` is missing, and add `"preview-simulator": { "environment": "preview", "ios": { "simulator": true } }`
-as a sibling of the other profiles under `build`.
+Check, for both paths:
+
+```sh
+node -e "const j=require('./eas.json');const p=j.build['preview-simulator'];if(p?.ios?.simulator!==true||!j.cli?.appVersionSource)throw new Error('eas.json is not ready');console.log('eas.json ok:',Object.keys(j.build).join(', '))"
+```
+
+It prints `eas.json ok:` and the profile names. For path B, every profile the
+app had before is still in that list.
 
 The workflows build in the EAS `preview` environment. If the app needs
 environment variables to build or start (API URLs, keys), list them with
 `npx eas-cli@latest env:list --environment preview` and tell the human which
 are missing; never invent values.
-
-Check: `node -e "console.log(require('./eas.json').build['preview-simulator'])"`
-prints a profile with `ios: { simulator: true }`,
-`node -e "console.log(require('./eas.json').cli.appVersionSource)"` prints
-`local` or `remote`, and the other profiles are unchanged (`git diff eas.json`).
 
 ## 6. Describe the app and fit the personas to it
 
@@ -171,8 +184,12 @@ vocabulary: |
 Then rewrite the sample goals, which were written for a checklist app. In
 each of the five persona files, replace `goal` with a task that persona
 can try on a fresh install of this app, in their words, with no screen or
-feature names. Keep every other key unless it no longer makes sense for this
-app. Pick the app's main task (the first thing a new user would do):
+feature names. Pick the app's main task (the first thing a new user would do).
+
+For every other key, one rule: keep a line that describes the person (habits,
+patience, refusals, voice); delete a line that claims something about this
+app that is not true (a feature, saved data). Add no app facts to a `blind`
+persona.
 
 | File | Goal shape |
 | --- | --- |
@@ -183,10 +200,19 @@ app. Pick the app's main task (the first thing a new user would do):
 | `low-vision.yaml` | Do the main task, with one concrete step that needs two controls. |
 
 If the app is still a starter template (for example the `create-expo-app`
-tabs screens), it has no real task. Then the main task is to explore: "Find
-out what this app does and try each part of it once". Name no tabs or
-screens in the goals. Tell the human that the results describe the template
-until the app has its own screens.
+tabs screens), it has no real task. Use these goals exactly:
+
+| File | Goal for a starter app |
+| --- | --- |
+| `first-timer.yaml` | "Find out what this app does and try each part of it once" |
+| `skeptic.yaml` | "Find out what this app does without giving it any personal information" |
+| `returning-lapsed.yaml` | "Look around the app again and see what changed since I last used it" |
+| `power-user.yaml` | "Visit every part of the app in as few taps as possible" |
+| `low-vision.yaml` | "Find out what this app does and open two different parts of it" |
+
+For `_app.yaml`, write `purpose: An Expo starter app with a few sample screens.`
+and list the visible tab names under `vocabulary`. Tell the human that the
+results describe the template until the app has its own screens.
 
 If the app needs a sign-in before any use, say so to the human: most personas
 will end as `wall`, which is a true result but may not be what they want.
@@ -227,7 +253,9 @@ A light probe for Simulators access: `npx eas-cli@latest simulator:list --json`.
 If it fails with an access or permission error, the access is missing. A pass
 does not prove the access, so still ask.
 
-Ask the human, in one message:
+If the human already answered any of the questions below (for example in the
+request that started this setup), use that answer and do not ask it again.
+Ask the rest in one message:
 
 1. "Does the Expo account `<account>` have Expo Simulators access?
    (https://docs.expo.dev/eas/simulators/)"
@@ -253,8 +281,19 @@ Check: both pass. Fix and repeat until they do. Then start one run:
 npx eas-cli@latest workflow:run .eas/workflows/persona-swarm.yml -F max_minutes=5 --non-interactive
 ```
 
-Check: the command prints a link to the run on expo.dev. Do not wait for the
-run to finish; the first run also builds the app.
+Check: the command prints a link to the run on expo.dev. Keep it. Do not wait
+for the run to finish; the first run also builds the app.
+
+To read the results when the run has ended (or at any time, for the personas
+that have finished):
+
+```sh
+node .eas/persona/reports.mjs "<run URL or ID>"          # one line per persona
+node .eas/persona/reports.mjs "<run URL or ID>" --full   # also each report
+```
+
+It uses the EAS CLI login (or `EXPO_TOKEN`). `eas workflow:logs` does not work
+for this: it returns "No logs found" for agent jobs.
 
 ## 9. Report
 
@@ -265,8 +304,9 @@ Tell the human, in at most six lines:
   `eas.json`, and the app config if step 2 changed it);
 - the five goals you wrote;
 - any `cli.appVersionSource` or bundle identifier you added;
-- where results appear: the **Personas** doc on the run page lists each job's
-  status, and each `Persona <name>` agent job's log holds its report;
+- where results appear: `node .eas/persona/reports.mjs <run URL>`, or on the
+  run page, the **Personas** doc and the `drive` job inside each
+  `persona_<name>` job (for example `persona_first_timer`);
 - how to run again:
   `npx eas-cli@latest workflow:run .eas/workflows/persona-swarm.yml -F max_minutes=15`.
 
