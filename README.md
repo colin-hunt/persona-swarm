@@ -53,10 +53,11 @@ personas run at once.
    ```
 
    Put any variables the app needs to build or run in the EAS `preview`
-   environment.
+   environment, and keep app config inputs the same for the fingerprint, build
+   and repack so they resolve the same app variant.
 3. Copy [`.eas/persona/`](.eas/persona/), [`.eas/workflows/`](.eas/workflows/),
-   [`personas/`](personas/) and [`tasks/`](tasks/) into the app root. Optionally
-   copy [`test/`](test/) and run `node --test`.
+   [`personas/`](personas/) and [`tasks/`](tasks/) into the app, keeping their
+   paths. Optionally copy [`test/`](test/) and run `node --test`.
 4. Write the app's purpose and vocabulary in `personas/_app.yaml` and its main
    task in `tasks/main.yaml`. Blind personas get no briefing, briefed personas
    get the purpose, and expert personas get the purpose and vocabulary. `notes`
