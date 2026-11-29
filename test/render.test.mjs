@@ -2,10 +2,13 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { test } from 'node:test';
 
-import { render, validate, validateApp, validateTask } from '../.eas/persona/render.mjs';
+import { claudeConnected } from '../.eas/persona/check-claude.mjs';
+import { mergeEasJson } from '../.eas/persona/merge-eas-json.mjs';
+import { render, validateApp, validatePersona, validateTask } from '../.eas/persona/render.mjs';
+import { reportFromLog, runIdFrom } from '../.eas/persona/reports.mjs';
 
 const app = { purpose: 'PURPOSE-SENTENCE', vocabulary: 'VOCABULARY-LIST' };
-const run = { appId: 'app-1', buildId: 'build-1', commit: 'abcdef1234', maxMinutes: '40' };
+const run = { appId: 'app-1', buildId: 'build-1', commit: 'abcdef1234', maxMinutes: 40 };
 const persona = (over = {}) => ({
   label: 'Tester',
   knowledge_level: 'blind',
@@ -28,24 +31,23 @@ const task = (over = {}) => ({
   ...over,
 });
 const account = { username: 'tester@example.com', password: 'PASSWORD-1' };
-const prompt = (p, runValues = run, appBrief = app, t = task()) => render({
-  id: 'tester', persona: p, taskId: 'first-list', task: t, account, app: appBrief, run: runValues, instructions: '# Instructions',
-});
+const prompt = (p, runValues = run, appBrief = app, t = task()) =>
+  render({ id: 'tester', persona: p, taskId: 'first-list', task: t, account, app: appBrief, run: runValues, instructions: '# Instructions' });
 
 test('a valid persona has no errors', () => {
-  assert.deepEqual(validate(persona()), []);
+  assert.deepEqual(validatePersona(persona()), []);
 });
 
 test('missing keys, bad values and unknown keys are each reported', () => {
-  const errors = validate({ ...persona({ reading: 'scans', patience: { actions: 0 } }), voice: undefined, id: 'x' });
+  const errors = validatePersona({ ...persona({ reading: 'scans', patience: { actions: 0 } }), voice: undefined, id: 'x' });
   assert.ok(errors.some((e) => e.includes('"voice"')));
   assert.ok(errors.some((e) => e.includes('"reading"')));
   assert.ok(errors.some((e) => e.includes('"patience"')));
   assert.ok(errors.some((e) => e.includes('Unknown key "id"')));
 });
 
-test('a persona no longer carries a goal; the task does', () => {
-  assert.ok(validate(persona({ goal: 'x' })).some((e) => e.includes('Unknown key "goal"')));
+test('the goal belongs to the task, not the persona', () => {
+  assert.ok(validatePersona(persona({ goal: 'x' })).some((e) => e.includes('Unknown key "goal"')));
   assert.deepEqual(validateTask(task()), []);
   const errors = validateTask({ ...task({ start: 'logged-in' }), done_when: undefined, steps: [] });
   assert.ok(errors.some((e) => e.includes('"start"')));
@@ -73,7 +75,7 @@ test('only a signed-in task gets the sign-in step and the account', () => {
 });
 
 test('a blind persona may not know anything', () => {
-  assert.ok(validate(persona({ knows: ['the plus adds a list'] })).some((e) => e.includes('blind')));
+  assert.ok(validatePersona(persona({ knows: ['the plus adds a list'] })).some((e) => e.includes('blind')));
 });
 
 test('_app.yaml must hold what the level needs', () => {
@@ -131,35 +133,31 @@ test('briefed uses declared knowledge without reading the vocabulary', () => {
 });
 
 test('a short session leaves time to stop the simulator', () => {
-  const text = prompt(persona(), { ...run, maxMinutes: '1' });
+  const text = prompt(persona(), { ...run, maxMinutes: 1 });
   assert.ok(text.includes('`maxDurationMinutes` 1'));
   assert.ok(text.includes('stop driving 0.5 minutes'));
 });
 
-test('reports: the run ID comes from a URL or a bare ID', async () => {
-  const { runIdFrom } = await import('../.eas/persona/reports.mjs');
+test('reports: the run ID comes from a URL or a bare ID', () => {
   const id = '01a21084-f02b-7c73-9290-dab99cd53b5c';
   assert.equal(runIdFrom(id), id);
   assert.equal(runIdFrom(`https://expo.dev/projects/p/workflows/${id}`), id);
   assert.equal(runIdFrom('nothing'), undefined);
 });
 
-test('reports: the last persona_report message in a log is the report', async () => {
-  const { reportFromLog } = await import('../.eas/persona/reports.mjs');
+test('reports: the last persona_report message in a log is the report', () => {
   const line = (msg) => JSON.stringify({ msg });
   const log = ['not json', line('Agent: report\npersona_report: 1\noutcome: abandoned\n'), line('done')].join('\n');
   assert.equal(reportFromLog(log).outcome, 'abandoned');
   assert.equal(reportFromLog(line('setup')), null);
 });
 
-test('reports: the prompt template is not taken for a report', async () => {
-  const { reportFromLog } = await import('../.eas/persona/reports.mjs');
+test('reports: the prompt template is not taken for a report', () => {
   const template = fs.readFileSync(new URL('../.eas/persona/prompt.md', import.meta.url), 'utf8');
   assert.equal(reportFromLog(JSON.stringify({ msg: template })), null);
 });
 
-test('check-claude: only a valid, unexpired Anthropic connection counts', async () => {
-  const { claudeConnected } = await import('../.eas/persona/check-claude.mjs');
+test('check-claude: only a valid, unexpired Anthropic connection counts', () => {
   const now = new Date('2026-11-25T00:00:00Z');
   assert.equal(claudeConnected([], now), false);
   assert.equal(claudeConnected([{ provider: 'ANTHROPIC', status: 'INVALID', expiresAt: null }], now), false);
@@ -168,8 +166,7 @@ test('check-claude: only a valid, unexpired Anthropic connection counts', async 
   assert.equal(claudeConnected([{ provider: 'ANTHROPIC', status: 'VALID', expiresAt: '2026-12-24T00:00:00Z' }], now), true);
 });
 
-test('merge-eas-json: adds the profile and version source, keeps other profiles, refuses a non-simulator profile', async () => {
-  const { mergeEasJson } = await import('../.eas/persona/merge-eas-json.mjs');
+test('merge-eas-json: adds the profile and version source, keeps other profiles, refuses a non-simulator profile', () => {
   const json = { build: { production: { autoIncrement: true } } };
   assert.equal(mergeEasJson(json).length, 2);
   assert.deepEqual(json.build.production, { autoIncrement: true });

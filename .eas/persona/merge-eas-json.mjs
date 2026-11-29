@@ -3,7 +3,8 @@
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-export const PROFILE = { environment: 'preview', ios: { simulator: true } };
+const EAS_JSON = 'eas.json';
+const simulatorProfile = () => ({ environment: 'preview', ios: { simulator: true } });
 
 export function mergeEasJson(json) {
   const changes = [];
@@ -14,31 +15,34 @@ export function mergeEasJson(json) {
     changes.push('added cli.appVersionSource "local" (keeps versions in the app config)');
   }
   const existing = json.build['preview-simulator'];
-  if (existing && existing.ios?.simulator !== true) {
-    throw new Error('preview-simulator exists but is not an iOS simulator build. Ask the human.');
-  }
   if (!existing) {
-    json.build['preview-simulator'] = PROFILE;
+    json.build['preview-simulator'] = simulatorProfile();
     changes.push('added build profile preview-simulator');
+  } else if (existing.ios?.simulator !== true) {
+    throw new Error('preview-simulator exists but is not an iOS simulator build. Ask the human.');
   }
   return changes;
 }
 
-function main() {
-  const file = 'eas.json';
-  if (!fs.existsSync(file)) {
-    fs.writeFileSync(file, `${JSON.stringify({ cli: { appVersionSource: 'remote' }, build: { 'preview-simulator': PROFILE } }, null, 2)}\n`);
-    console.log('created eas.json with cli.appVersionSource "remote" and preview-simulator');
-    return;
-  }
-  let json;
+const writeJson = (json) => fs.writeFileSync(EAS_JSON, `${JSON.stringify(json, null, 2)}\n`);
+
+function readEasJson() {
   try {
-    json = JSON.parse(fs.readFileSync(file, 'utf8'));
+    return JSON.parse(fs.readFileSync(EAS_JSON, 'utf8'));
   } catch {
     throw new Error('eas.json is not plain JSON (comments?). Make the changes by hand, as SETUP.md step 5 says.');
   }
+}
+
+function main() {
+  if (!fs.existsSync(EAS_JSON)) {
+    writeJson({ cli: { appVersionSource: 'remote' }, build: { 'preview-simulator': simulatorProfile() } });
+    console.log('created eas.json with cli.appVersionSource "remote" and preview-simulator');
+    return;
+  }
+  const json = readEasJson();
   const changes = mergeEasJson(json);
-  if (changes.length) fs.writeFileSync(file, `${JSON.stringify(json, null, 2)}\n`);
+  if (changes.length) writeJson(json);
   console.log(changes.length ? changes.join('\n') : 'eas.json already has everything');
   console.log(`profiles: ${Object.keys(json.build).join(', ')}`);
 }

@@ -2,7 +2,6 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-// Unofficial: these GraphQL fields are what the Expo dashboard uses and can change without notice.
 function authHeaders() {
   if (process.env.EXPO_TOKEN) return { authorization: `Bearer ${process.env.EXPO_TOKEN}` };
   try {
@@ -19,15 +18,17 @@ export async function expoQuery(query, variables) {
     body: JSON.stringify({ query, variables }),
   });
   if (!response.ok) throw new Error(`Expo API returned HTTP ${response.status}.`);
-  const json = await response.json();
-  if (json.errors?.length) throw new Error(`Expo API: ${json.errors[0].message}`);
-  if (!json.data) throw new Error('Expo API returned no data.');
-  return json.data;
+  const { data, errors } = await response.json();
+  if (errors?.length) throw new Error(`Expo API: ${errors[0].message}`);
+  if (!data) throw new Error('Expo API returned no data.');
+  return data;
 }
 
-export function runCli(main) {
-  main().catch((error) => {
+export async function runCli(main) {
+  try {
+    await main();
+  } catch (error) {
     console.error(error.message);
     process.exit(1);
-  });
+  }
 }

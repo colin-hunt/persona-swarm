@@ -42,7 +42,7 @@ jobs:
       message: 'persona swarm'
 
   build:
-    name: Build iOS simulator app (if necessary)
+    name: Build a new iOS simulator app
     type: build
     needs: [get_build]
     if: ${{ !needs.get_build.outputs.build_id }}
@@ -107,7 +107,7 @@ jobs:
       task: ${{ inputs.task || 'main' }}
       max_minutes: ${{ inputs.max_minutes || '40' }}
 
-  sessions:
+  summary:
     name: Personas
     type: doc
     after:

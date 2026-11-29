@@ -37,7 +37,7 @@ jobs:
       - uses: eas/checkout
       - id: render
         run: |
-          set -eo pipefail
+          set -e
           node .eas/persona/render.mjs "$PERSONA" "$TASK" > prompt.md
           echo "prompt: $(wc -c < prompt.md) bytes"
           set-output text "$(cat prompt.md)"
