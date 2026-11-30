@@ -16,8 +16,8 @@ how it recovered, and whether it reached the goal.
    an agent with its own simulator session.
 3. The **Personas** doc lists the build and each persona job's status.
 
-Each agent job's log holds its outcome, report and session ID. To print them
-all, run `node .eas/persona/reports.mjs <run URL> --full`.
+Each persona's report, outcome and session ID are in the log of the `drive`
+job inside its `persona_<name>` job, on the run page on expo.dev.
 
 ## What a run costs
 
@@ -33,13 +33,12 @@ personas run at once.
 
 [SETUP.md](SETUP.md) is the full procedure. In short:
 
-1. The app needs an EAS project on an account with Expo Simulators access and a
-   Claude connection. The agent jobs use that connection (`agent_kind:
-   claude-code`) and need no workflow secrets. The connection can expire; then
-   delete it and connect Claude again in the account settings on expo.dev.
-   `node .eas/persona/check-claude.mjs <account>` checks it.
-2. Add an iOS simulator build profile to `eas.json`
-   (`node .eas/persona/merge-eas-json.mjs` does this):
+1. The app needs an EAS project on an account with Expo Simulators access
+   (`eas simulator:availability`) and a Claude connection, which you add in the
+   account settings on expo.dev. The agent jobs use that connection
+   (`agent_kind: claude-code`) and need no workflow secrets. The connection can
+   expire; then connect Claude again.
+2. Add an iOS simulator build profile to `eas.json`:
 
    ```json
    {
@@ -57,7 +56,7 @@ personas run at once.
    and repack so they resolve the same app variant.
 3. Copy [`.eas/persona/`](.eas/persona/), [`.eas/workflows/`](.eas/workflows/),
    [`personas/`](personas/) and [`tasks/`](tasks/) into the app, keeping their
-   paths. Optionally copy [`test/`](test/) and run `node --test`.
+   paths.
 4. Write the app's purpose and vocabulary in `personas/_app.yaml` and its main
    task in `tasks/main.yaml`. Blind personas get no briefing, briefed personas
    get the purpose, and expert personas get the purpose and vocabulary. `notes`
@@ -68,9 +67,7 @@ personas run at once.
    npx eas-cli@latest workflow:run .eas/workflows/persona-swarm.yml -F max_minutes=15 --wait
    ```
 
-`check-claude.mjs` and `reports.mjs` call Expo's GraphQL API with undocumented
-fields that can change. They use `EXPO_TOKEN`, or else the EAS CLI login in
-`~/.expo/state.json`. Monorepos are not tested yet.
+Monorepos are not tested yet.
 
 ## Add a task
 

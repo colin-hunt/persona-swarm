@@ -23,70 +23,17 @@ const BEHAVIOUR = {
   },
 };
 
-const CHOICES = {
-  knowledge_level: ['blind', 'briefed', 'expert'],
-  tech_literacy: Object.keys(BEHAVIOUR.tech_literacy),
-  reading: Object.keys(BEHAVIOUR.reading),
-  perceives: ['screen', 'names'],
-  start: ['fresh', 'signed-in'],
-};
-
-const PERSONA_KEYS = ['label', 'knowledge_level', 'knows', 'believes', 'tech_literacy', 'reading', 'patience', 'never', 'voice', 'perceives', 'device_context', 'notes'];
-const TASK_KEYS = ['label', 'goal', 'done_when', 'start', 'notes'];
-
 const NAMES_RULE =
   'You find controls only by their accessibility name. Before each tap, use `automation_find_view` to find the control by the name you expect. A control is usable only if its name says what it does. A control without a name does not exist for you, whatever the screenshot shows: never tap it by coordinates, and record it as `hidden`.';
 
-const isText = (v) => typeof v === 'string' && v.trim() !== '';
-const isTextList = (v) => Array.isArray(v) && v.every(isText);
-const isCount = (v) => Number.isInteger(v) && v > 0;
-const isMap = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
-
-function unknownKeys(object, known) {
-  return Object.keys(object).filter((key) => !known.includes(key)).map((key) => `Unknown key "${key}".`);
-}
-
-function notOneOf(object, key) {
-  return CHOICES[key].includes(object[key]) ? [] : [`"${key}" must be one of: ${CHOICES[key].join(', ')}.`];
-}
-
-export function validatePersona(p) {
-  if (!isMap(p)) return ['The file is not a YAML map.'];
-  const errors = unknownKeys(p, PERSONA_KEYS);
-  for (const key of ['label', 'voice']) if (!isText(p[key])) errors.push(`"${key}" must be text.`);
-  for (const key of ['knows', 'believes', 'never']) if (!isTextList(p[key])) errors.push(`"${key}" must be a list of text (use [] for none).`);
-  for (const key of ['knowledge_level', 'tech_literacy', 'reading']) errors.push(...notOneOf(p, key));
-  if (p.perceives !== undefined) errors.push(...notOneOf(p, 'perceives'));
-  if (p.device_context !== undefined && !isTextList(p.device_context)) errors.push('"device_context" must be a list of text.');
-  if (p.notes !== undefined && !isText(p.notes)) errors.push('"notes" must be text.');
-  if (!isCount(p.patience?.actions) || !isCount(p.patience?.dead_ends)) errors.push('"patience" needs positive whole numbers "actions" and "dead_ends".');
-  if (p.knowledge_level === 'blind' && Array.isArray(p.knows) && p.knows.length) errors.push('A blind persona must have an empty "knows".');
-  return errors;
-}
-
-export function validateTask(t) {
-  if (!isMap(t)) return ['The file is not a YAML map.'];
-  const errors = unknownKeys(t, TASK_KEYS);
-  for (const key of ['label', 'goal', 'done_when']) if (!isText(t[key])) errors.push(`"${key}" must be text.`);
-  errors.push(...notOneOf(t, 'start'));
-  if (t.notes !== undefined && !isText(t.notes)) errors.push('"notes" must be text.');
-  return errors;
-}
-
-export function validateApp(app, level) {
-  const errors = [];
-  if (level !== 'blind' && !isText(app?.purpose)) errors.push('_app.yaml needs "purpose" for a briefed or expert persona.');
-  if (level === 'expert' && !isText(app?.vocabulary)) errors.push('_app.yaml needs "vocabulary" for an expert persona.');
-  return errors;
-}
-
 const bullets = (items) => items.map((s) => `- ${s.trim()}`).join('\n');
 
-function runSection({ id, taskId, task, run }) {
+function runSection({ id, p, taskId, task, run }) {
   const driveMinutes = Math.min(Math.max(run.maxMinutes - 10, 5), run.maxMinutes - 0.5);
   return `## Run
 
 - persona: \`${id}\`
+- label: ${p.label.trim()}
 - task: \`${taskId}\`
 - commit: \`${run.commit}\`
 - \`simulator_start\`: \`appId\` ${run.appId}, \`buildId\` ${run.buildId}, \`name\` "Persona ${id} ${taskId} at ${run.commit.slice(0, 7)}", \`maxDurationMinutes\` ${run.maxMinutes}
@@ -130,10 +77,10 @@ function behaviourSection(p) {
   return `### How you behave\n\n${bullets(lines)}`;
 }
 
-export function render({ id, persona: p, taskId, task, account, app, run, instructions }) {
+function render({ id, persona: p, taskId, task, account, app, run, instructions }) {
   const sections = [
     instructions.trim(),
-    runSection({ id, taskId, task, run }),
+    runSection({ id, p, taskId, task, run }),
     task.start === 'signed-in' && signInSection(account),
     whoYouAreSection(p, task, app),
     p.believes.length && `### What you assume, rightly or wrongly\n\n${bullets(p.believes)}`,
@@ -144,8 +91,8 @@ export function render({ id, persona: p, taskId, task, account, app, run, instru
   return sections.filter(Boolean).join('\n\n') + '\n';
 }
 
-function fail(file, errors) {
-  console.error(errors.map((e) => `${file}: ${e}`).join('\n'));
+function fail(message) {
+  console.error(message);
   process.exit(1);
 }
 
@@ -155,28 +102,22 @@ function readYaml(file) {
 
 function load(dir, id) {
   const file = `${dir}/${id}.yaml`;
-  if (!ID.test(id)) fail(file, ['The id must be lowercase letters, digits and dashes.']);
-  if (!fs.existsSync(path.join(ROOT, file))) fail(file, ['No such file.']);
-  return [file, readYaml(path.join(ROOT, file))];
+  if (!ID.test(id)) fail(`${file}: the id must be lowercase letters, digits and dashes.`);
+  if (!fs.existsSync(path.join(ROOT, file))) fail(`${file}: no such file.`);
+  return readYaml(path.join(ROOT, file));
 }
 
 function main() {
   const id = process.argv[2] ?? '';
   const taskId = process.argv[3] || 'main';
-
-  const [personaFile, persona] = load('personas', id);
+  const persona = load('personas', id);
+  const task = load('tasks', taskId);
   const appFile = path.join(ROOT, 'personas', '_app.yaml');
-  const app = persona?.knowledge_level !== 'blind' && fs.existsSync(appFile) ? readYaml(appFile) : {};
-  const personaErrors = [...validatePersona(persona), ...validateApp(app, persona?.knowledge_level)];
-  if (personaErrors.length) fail(personaFile, personaErrors);
-
-  const [taskFile, task] = load('tasks', taskId);
-  const taskErrors = validateTask(task);
-  if (taskErrors.length) fail(taskFile, taskErrors);
+  const app = persona.knowledge_level !== 'blind' && fs.existsSync(appFile) ? readYaml(appFile) : {};
 
   const account = { username: process.env.PERSONA_TEST_USERNAME, password: process.env.PERSONA_TEST_PASSWORD };
-  if (task.start === 'signed-in' && !(isText(account.username) && isText(account.password))) {
-    fail(taskFile, ['A signed-in task needs PERSONA_TEST_USERNAME and PERSONA_TEST_PASSWORD in the EAS preview environment.']);
+  if (task.start === 'signed-in' && !(account.username && account.password)) {
+    fail(`tasks/${taskId}.yaml: a signed-in task needs PERSONA_TEST_USERNAME and PERSONA_TEST_PASSWORD in the EAS preview environment.`);
   }
 
   const run = {
@@ -185,15 +126,15 @@ function main() {
     commit: process.env.GIT_COMMIT || 'unknown',
     maxMinutes: Number(process.env.MAX_MINUTES || SIMULATOR_MINUTE_LIMIT),
   };
-  if (!run.appId || !run.buildId) fail('render.mjs', ['APP_ID and BUILD_ID must be set.']);
-  if (!isCount(run.maxMinutes) || run.maxMinutes > SIMULATOR_MINUTE_LIMIT) {
-    fail('render.mjs', [`MAX_MINUTES must be a whole number from 1 to ${SIMULATOR_MINUTE_LIMIT}.`]);
+  if (!run.appId || !run.buildId) fail('APP_ID and BUILD_ID must be set.');
+  if (!Number.isInteger(run.maxMinutes) || run.maxMinutes < 1 || run.maxMinutes > SIMULATOR_MINUTE_LIMIT) {
+    fail(`MAX_MINUTES must be a whole number from 1 to ${SIMULATOR_MINUTE_LIMIT}.`);
   }
 
   const instructions = fs.readFileSync(path.join(ROOT, '.eas', 'persona', 'prompt.md'), 'utf8');
   const prompt = render({ id, persona, taskId, task, account, app, run, instructions });
-  if (prompt.length > PROMPT_LIMIT) fail('render.mjs', [`The prompt is ${prompt.length} characters; the limit is ${PROMPT_LIMIT}.`]);
+  if (prompt.length > PROMPT_LIMIT) fail(`The prompt is ${prompt.length} characters; the limit is ${PROMPT_LIMIT}.`);
   process.stdout.write(prompt);
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) main();
+main();

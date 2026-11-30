@@ -4,7 +4,7 @@ A persona is one YAML file in this folder. For example, `first-timer.yaml`
 runs as `first-timer`. Use lowercase letters, digits, and dashes for IDs.
 Start each ID with a letter or digit.
 
-`.eas/persona/render.mjs` validates the persona and renders its prompt. Each
+`.eas/persona/render.mjs` renders the persona's prompt. Each
 field should affect a decision the persona makes or how they describe it.
 Use the persona's own words for their assumptions. What the persona tries
 to do comes from a task in `tasks/` (see [tasks/_SCHEMA.md](../tasks/_SCHEMA.md)),

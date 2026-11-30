@@ -78,7 +78,8 @@ Never upgrade an outcome because the control could have been found, and
 never call a partial completion `goal-achieved`.
 
 Your reply is the result; the job log is the only place it is kept. Write the
-report, then the record. Keep the report above the collapsible to 15 lines.
+report, then the record. Fill each `<...>` from "Run": `<persona>`, `<task>`,
+`<label>` and `<commit>` are the values listed there, never the session name. Keep the report above the collapsible to 15 lines.
 Leave out `noticed` friction and steps that went as expected. For
 `blocked-by-environment` and `inconclusive-timeout`, write only the header line
 and one sentence, then the record.

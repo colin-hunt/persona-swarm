@@ -53,7 +53,7 @@ the accounts you can use.
   `owner`). Use that account below.
 - `projectId` is missing: ask the human which account must own the project.
   List the accounts from `whoami`, and say that this account needs Expo
-  Simulators access and a valid Claude connection (step 7). Then run
+  Simulators access and a Claude connection (step 7). Then run
   `npx eas-cli@latest init --non-interactive --account <account>`. Without
   `--account`, it fails when the login has more than one account. If it fails
   because the app config is dynamic, show the human the output; it says which
@@ -128,31 +128,45 @@ Keep the app's other files in `.eas/workflows/`. The two workflows refer to
 each other and to these paths; do not rename or move them.
 
 Check: `ls .eas/persona .eas/workflows personas tasks` shows `prompt.md`,
-`render.mjs`, `reports.mjs`, `check-claude.mjs`, `merge-eas-json.mjs`,
-`expo-api.mjs`, both workflow files, `_app.yaml`, `_SCHEMA.md` and five persona
+`render.mjs`, both workflow files, `_app.yaml`, `_SCHEMA.md` and five persona
 files in `personas/`, and `_SCHEMA.md`, `main.yaml` and `finish-an-item.yaml`
 in `tasks/`.
 
 ## 5. Add the `preview-simulator` build profile
 
-Run:
+Edit `eas.json` yourself.
+
+- No `eas.json`: create it with exactly this:
+
+  ```json
+  {
+    "cli": { "appVersionSource": "remote" },
+    "build": {
+      "preview-simulator": {
+        "environment": "preview",
+        "ios": { "simulator": true }
+      }
+    }
+  }
+  ```
+
+- An existing `eas.json`: read it, then add
+  `"preview-simulator": { "environment": "preview", "ios": { "simulator": true } }`
+  under `build`, and `"appVersionSource": "local"` under `cli` if `cli` has no
+  `appVersionSource` (EAS warns on every build without it; `local` keeps the
+  app's versions in its app config). Change nothing else, and keep the file's
+  formatting and comments. Tell the human in step 9.
+- A `preview-simulator` profile is already there: keep it if its `ios` has
+  `"simulator": true`. Otherwise stop and ask the human.
+
+Check:
 
 ```sh
-node .eas/persona/merge-eas-json.mjs
+npx eas-cli@latest config --profile preview-simulator --platform ios --non-interactive --json | node -e 'const c=JSON.parse(require("fs").readFileSync(0));if(c.buildProfile?.simulator!==true)throw new Error("preview-simulator is not an iOS simulator build")'
 ```
 
-- No `eas.json`: it creates one with the profile and
-  `cli.appVersionSource` `remote`.
-- An existing `eas.json`: it adds the profile, and `cli.appVersionSource`
-  `local` if that is missing (EAS warns on every build without it; `local`
-  keeps the app's versions in its app config). It keeps every other key and
-  profile, but rewrites the file with 2-space indents. Tell the human in step 9.
-- It fails if `eas.json` has comments, or if a `preview-simulator` profile is
-  there but is not an iOS simulator build. Then make the changes by hand, or ask
-  the human.
-
-Check: it ends with `profiles:` and the profile names. Every profile the app
-had before is still in that list.
+It ends without an error (EAS may print notes about environment variables).
+Every profile the app had before is still in `eas.json`.
 
 The workflows build in the EAS `preview` environment. If the app needs
 environment variables to build or start (API URLs, keys), list them with
@@ -229,34 +243,28 @@ PERSONA_TEST_PASSWORD=check` before `node`.
 
 ## 7. Check what only the human can set up
 
-Check the Claude connection on the owner account:
+Check Expo Simulators access for the owner account:
 
 ```sh
-node .eas/persona/check-claude.mjs "<account>"
+npx eas-cli@latest simulator:availability --json
 ```
 
-It reads the account through the Expo API with `EXPO_TOKEN` if set, or else
-the EAS CLI login, and never prints the token. Prefer `EXPO_TOKEN` if the
-human does not want you to read the CLI login.
+`"available": true` means the account has access. `false`, or an error, means
+it does not: ask question 1.
 
-`claude: NOT connected` covers no connection, `INVALID`, `UNABLE_TO_VERIFY`
-and an `expiresAt` in the past. Then the human must connect Claude again on
-that account in the Expo dashboard (account settings on expo.dev), and you
-run the check again.
-
-A light probe for Simulators access: `npx eas-cli@latest simulator:list --json`.
-If it fails with an access or permission error, the access is missing. A pass
-does not prove the access, so still ask.
+You cannot check the Claude connection: the human connects Claude on the
+owner account in the Expo dashboard (account settings on expo.dev). A
+connection can expire; then agent jobs fail until the human connects it again.
 
 If the human already answered any of the questions below (for example in the
 request that started this setup), use that answer and do not ask it again.
 Ask the rest in one message:
 
-1. "Does the Expo account `<account>` have Expo Simulators access?
-   (https://docs.expo.dev/eas/simulators/)"
-2. Only if the check failed: "Claude is not connected (or the connection
-   expired) on `<account>`. Please connect Claude again in that account's
-   settings on expo.dev, then tell me."
+1. Only if the check failed: "The Expo account `<account>` has no Expo
+   Simulators access. Please enable it (https://docs.expo.dev/eas/simulators/),
+   then tell me."
+2. "Is Claude connected on `<account>`? If not, or if you are not sure, please
+   connect it in that account's settings on expo.dev, then tell me."
 3. Only if a task has `start: signed-in`: "Task `<id>` starts signed in. Please
    create a test account that only these tests use (with the data the task
    needs, such as <example>), and add it to the EAS `preview` environment:
@@ -291,16 +299,10 @@ build.
 Check: the command prints a link to the run on expo.dev. Keep it. Do not wait
 for the run to finish; the first run also builds the app.
 
-To read the results when the run has ended (or at any time, for the personas
-that have finished):
-
-```sh
-node .eas/persona/reports.mjs "<run URL or ID>"          # one line per persona
-node .eas/persona/reports.mjs "<run URL or ID>" --full   # also each report
-```
-
-It uses the EAS CLI login (or `EXPO_TOKEN`). `eas workflow:logs` does not work
-for this: it returns "No logs found" for agent jobs.
+Results: open the run page on expo.dev. The **Personas** doc lists each
+persona's job status. Each persona's report and session ID are in the log of
+the `drive` job inside its `persona_<name>` job (for example
+`persona_first_timer`).
 
 ## 9. Report
 
@@ -311,9 +313,9 @@ Tell the human, in at most six lines:
   `eas.json`, and the app config if step 2 changed it);
 - the tasks you wrote (ID and goal) and whether a test account is still needed;
 - any `cli.appVersionSource` or bundle identifier you added;
-- where results appear: `node .eas/persona/reports.mjs <run URL>`, or on the
-  run page, the **Personas** doc and the `drive` job inside each
-  `persona_<name>` job (for example `persona_first_timer`);
+- where results appear: on the run page, the **Personas** doc and the log of
+  the `drive` job inside each `persona_<name>` job (for example
+  `persona_first_timer`);
 - how to run again, or run another task:
   `npx eas-cli@latest workflow:run .eas/workflows/persona-swarm.yml -F max_minutes=15 -F task=<task id>`.
 
