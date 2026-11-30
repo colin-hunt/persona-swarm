@@ -152,8 +152,8 @@ Edit `eas.json` yourself.
 
 - An existing `eas.json`: read it, then add
   `"preview-simulator": { "environment": "preview", "ios": { "simulator": true } }`
-  under `build`, and `"appVersionSource": "local"` under `cli` if `cli` has no
-  `appVersionSource` (EAS warns on every build without it; `local` keeps the
+  under `build`, and `"appVersionSource": "local"` under `cli` (adding `cli`
+  if it is missing) if `cli` has no `appVersionSource` (EAS warns on every build without it; `local` keeps the
   app's versions in its app config). Change nothing else, and keep the file's
   formatting and comments. Tell the human in step 9.
 - A `preview-simulator` profile is already there: keep it if its `ios` has
@@ -165,7 +165,8 @@ Check:
 npx eas-cli@latest config --profile preview-simulator --platform ios --non-interactive --json | node -e 'const c=JSON.parse(require("fs").readFileSync(0));if(c.buildProfile?.simulator!==true)throw new Error("preview-simulator is not an iOS simulator build")'
 ```
 
-It ends without an error (EAS may print notes about environment variables).
+It ends without an error. Notes EAS prints about environment variables go to
+stderr and are not a failure.
 Every profile the app had before is still in `eas.json`.
 
 The workflows build in the EAS `preview` environment. If the app needs
@@ -243,14 +244,15 @@ PERSONA_TEST_PASSWORD=check` before `node`.
 
 ## 7. Check what only the human can set up
 
-Check Expo Simulators access for the owner account:
+Check Expo Simulators access for the project's account:
 
 ```sh
 npx eas-cli@latest simulator:availability --json
 ```
 
-`"available": true` means the account has access. `false`, or an error, means
-it does not: ask question 1.
+`"available": true` means the account has access. `"available": false` means
+it does not: ask question 1. A login or network error is not an answer: fix it
+as in step 2 and run the check again.
 
 You cannot check the Claude connection: the human connects Claude on the
 owner account in the Expo dashboard (account settings on expo.dev). A
@@ -277,7 +279,8 @@ Ask the rest in one message:
 
 Wait for a yes to each. If the human says no to 1 or 2, stop here and report
 what is set up. If they say no to 3, the `signed-in` tasks cannot run yet; the
-`main` run in step 8 can.
+`main` run in step 8 can. If they say no to 4, do step 8's validate but start
+no run.
 
 ## 8. Validate and start one run
 
@@ -302,7 +305,8 @@ for the run to finish; the first run also builds the app.
 Results: open the run page on expo.dev. The **Personas** doc lists each
 persona's job status. Each persona's report and session ID are in the log of
 the `drive` job inside its `persona_<name>` job (for example
-`persona_first_timer`).
+`persona_first_timer`). On the run page, the `drive` job is named
+`Persona <name>`.
 
 ## 9. Report
 
@@ -312,7 +316,8 @@ Tell the human, in at most six lines:
 - the files you added or changed (`.eas/persona/`, two workflows, `personas/`,
   `eas.json`, and the app config if step 2 changed it);
 - the tasks you wrote (ID and goal) and whether a test account is still needed;
-- any `cli.appVersionSource` or bundle identifier you added;
+- the `preview-simulator` profile you added (or kept), and any
+  `cli.appVersionSource` or bundle identifier you added;
 - where results appear: on the run page, the **Personas** doc and the log of
   the `drive` job inside each `persona_<name>` job (for example
   `persona_first_timer`);
