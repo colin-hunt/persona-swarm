@@ -1,0 +1,7 @@
+purpose: >-
+  A checklist app for making lists and marking items complete.
+
+vocabulary: |
+  - Lists holds active checklists.
+  - Add item appends a row to the open checklist.
+  - Completed items stay in the checklist and can be unchecked.

@@ -1,0 +1,51 @@
+name: Persona run
+
+on:
+  workflow_call:
+    inputs:
+      persona:
+        type: string
+        required: true
+      task:
+        type: string
+        default: main
+      build_id:
+        type: string
+        required: true
+      app_id:
+        type: string
+        required: true
+      commit:
+        type: string
+        default: unknown
+      max_minutes:
+        type: string
+        default: '40'
+    outputs:
+      report:
+        value: ${{ jobs.drive.outputs.report }}
+
+jobs:
+  drive:
+    name: Persona ${{ inputs.persona }}
+    environment: preview
+    env:
+      PERSONA: ${{ inputs.persona }}
+      TASK: ${{ inputs.task }}
+      BUILD_ID: ${{ inputs.build_id }}
+      APP_ID: ${{ inputs.app_id }}
+      GIT_COMMIT: ${{ inputs.commit }}
+      MAX_MINUTES: ${{ inputs.max_minutes }}
+    outputs:
+      report: ${{ steps.drive.outputs.report }}
+    steps:
+      - uses: eas/checkout
+      - uses: eas/install_node_modules
+      - id: drive
+        run: bash .eas/persona/drive.sh
+      - uses: eas/upload_artifact
+        if: ${{ always() }}
+        with:
+          type: other
+          name: persona-${{ inputs.persona }}
+          path: agent-output/**/*
