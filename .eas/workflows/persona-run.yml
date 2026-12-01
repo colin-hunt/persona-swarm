@@ -12,6 +12,9 @@ on:
       build_id:
         type: string
         required: true
+      app_id:
+        type: string
+        required: true
       commit:
         type: string
         default: unknown
@@ -30,13 +33,13 @@ jobs:
       PERSONA: ${{ inputs.persona }}
       TASK: ${{ inputs.task }}
       BUILD_ID: ${{ inputs.build_id }}
+      APP_ID: ${{ inputs.app_id }}
       GIT_COMMIT: ${{ inputs.commit }}
       MAX_MINUTES: ${{ inputs.max_minutes }}
     outputs:
       report: ${{ steps.drive.outputs.report }}
     steps:
       - uses: eas/checkout
-      - uses: eas/install_node_modules
       - id: drive
         run: bash .eas/persona/drive.sh
       - uses: eas/upload_artifact

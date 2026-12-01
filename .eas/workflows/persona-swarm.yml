@@ -59,6 +59,7 @@ jobs:
     with:
       persona: first-timer
       build_id: ${{ after.repack.outputs.build_id || after.build.outputs.build_id }}
+      app_id: ${{ after.repack.outputs.app_identifier || after.build.outputs.app_identifier }}
       commit: ${{ after.repack.outputs.git_commit_hash || after.build.outputs.git_commit_hash || github.sha }}
       task: ${{ inputs.task || 'main' }}
       max_minutes: ${{ inputs.max_minutes || '40' }}
@@ -70,6 +71,7 @@ jobs:
     with:
       persona: skeptic
       build_id: ${{ after.repack.outputs.build_id || after.build.outputs.build_id }}
+      app_id: ${{ after.repack.outputs.app_identifier || after.build.outputs.app_identifier }}
       commit: ${{ after.repack.outputs.git_commit_hash || after.build.outputs.git_commit_hash || github.sha }}
       task: ${{ inputs.task || 'main' }}
       max_minutes: ${{ inputs.max_minutes || '40' }}
@@ -81,6 +83,7 @@ jobs:
     with:
       persona: returning-lapsed
       build_id: ${{ after.repack.outputs.build_id || after.build.outputs.build_id }}
+      app_id: ${{ after.repack.outputs.app_identifier || after.build.outputs.app_identifier }}
       commit: ${{ after.repack.outputs.git_commit_hash || after.build.outputs.git_commit_hash || github.sha }}
       task: ${{ inputs.task || 'main' }}
       max_minutes: ${{ inputs.max_minutes || '40' }}
@@ -92,6 +95,7 @@ jobs:
     with:
       persona: power-user
       build_id: ${{ after.repack.outputs.build_id || after.build.outputs.build_id }}
+      app_id: ${{ after.repack.outputs.app_identifier || after.build.outputs.app_identifier }}
       commit: ${{ after.repack.outputs.git_commit_hash || after.build.outputs.git_commit_hash || github.sha }}
       task: ${{ inputs.task || 'main' }}
       max_minutes: ${{ inputs.max_minutes || '40' }}
@@ -103,6 +107,7 @@ jobs:
     with:
       persona: low-vision
       build_id: ${{ after.repack.outputs.build_id || after.build.outputs.build_id }}
+      app_id: ${{ after.repack.outputs.app_identifier || after.build.outputs.app_identifier }}
       commit: ${{ after.repack.outputs.git_commit_hash || after.build.outputs.git_commit_hash || github.sha }}
       task: ${{ inputs.task || 'main' }}
       max_minutes: ${{ inputs.max_minutes || '40' }}

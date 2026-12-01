@@ -13,6 +13,8 @@ on:
       build_id:
         type: string
         required: true
+      app_id:
+        type: string
       commit:
         type: string
         default: unknown

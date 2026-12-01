@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-: "${PERSONA:?}" "${TASK:?}" "${BUILD_ID:?}" "${MAX_MINUTES:?}"
+: "${PERSONA:?}" "${TASK:?}" "${BUILD_ID:?}" "${APP_ID:?}" "${MAX_MINUTES:?}"
 : "${CLAUDE_CODE_OAUTH_TOKEN:?Add CLAUDE_CODE_OAUTH_TOKEN to the EAS preview environment as a secret.}"
 
 EAS='npx --yes eas-cli@latest'
@@ -12,9 +12,6 @@ REPORT=agent-output/report.md
 mkdir -p agent-output/screens
 
 node .eas/persona/render.mjs "$PERSONA" "$TASK" > "$PROMPT"
-
-APP_ID=$(npx expo config --json | node -e 'console.log(JSON.parse(require("fs").readFileSync(0, "utf8")).ios?.bundleIdentifier ?? "")')
-: "${APP_ID:?The app config has no ios.bundleIdentifier.}"
 
 export EXPO_TOKEN="${EXPO_TOKEN_SIMULATOR:-${EXPO_TOKEN:-}}"
 $EAS simulator:start --platform ios --type agent-device --non-interactive \
