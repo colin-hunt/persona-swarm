@@ -132,4 +132,24 @@ jobs:
         | power-user | `${{ after.persona_power_user.status }}` |
         | low-vision | `${{ after.persona_low_vision.status }}` |
 
-        Open each agent job log for its report and session ID. Find its recording under Simulator Sessions in the project dashboard.
+        ## first-timer
+
+        ${{ after.persona_first_timer.outputs.report || 'No report: the job did not finish.' }}
+
+        ## skeptic
+
+        ${{ after.persona_skeptic.outputs.report || 'No report: the job did not finish.' }}
+
+        ## returning-lapsed
+
+        ${{ after.persona_returning_lapsed.outputs.report || 'No report: the job did not finish.' }}
+
+        ## power-user
+
+        ${{ after.persona_power_user.outputs.report || 'No report: the job did not finish.' }}
+
+        ## low-vision
+
+        ${{ after.persona_low_vision.outputs.report || 'No report: the job did not finish.' }}
+
+        Screenshots and each agent's log are in the artifacts of each persona's job. Find each recording under Simulator Sessions in the project dashboard.

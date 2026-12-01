@@ -18,40 +18,30 @@ on:
       max_minutes:
         type: string
         default: '40'
+    outputs:
+      report:
+        value: ${{ jobs.drive.outputs.report }}
 
 jobs:
-  prompt:
-    name: Write the prompt for ${{ inputs.persona }}
-    type: custom
+  drive:
+    name: Persona ${{ inputs.persona }}
     environment: preview
     env:
       PERSONA: ${{ inputs.persona }}
       TASK: ${{ inputs.task }}
-      APP_ID: ${{ app.id }}
       BUILD_ID: ${{ inputs.build_id }}
       GIT_COMMIT: ${{ inputs.commit }}
       MAX_MINUTES: ${{ inputs.max_minutes }}
     outputs:
-      text: ${{ steps.render.outputs.text }}
+      report: ${{ steps.drive.outputs.report }}
     steps:
       - uses: eas/checkout
-      - id: render
-        run: |
-          set -e
-          node .eas/persona/render.mjs "$PERSONA" "$TASK" > prompt.md
-          echo "prompt: $(wc -c < prompt.md) bytes"
-          set-output text "$(cat prompt.md)"
-
-  drive:
-    name: Persona ${{ inputs.persona }}
-    type: agent
-    needs: [prompt]
-    params:
-      agent_kind: claude-code
-      prompt: ${{ needs.prompt.outputs.text }}
-      limits:
-        builds: 0
-        # EAS CLI validates this field as a number and rejects expressions.
-        simulator_minutes: 40
-        sandbox_minutes: 0
-        concurrent_sandboxes: 0
+      - uses: eas/install_node_modules
+      - id: drive
+        run: bash .eas/persona/drive.sh
+      - uses: eas/upload_artifact
+        if: ${{ always() }}
+        with:
+          type: other
+          name: persona-${{ inputs.persona }}
+          path: agent-output/**/*

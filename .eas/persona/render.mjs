@@ -24,7 +24,7 @@ const BEHAVIOUR = {
 };
 
 const NAMES_RULE =
-  'You find controls only by their accessibility name. Before each tap, use `automation_find_view` to find the control by the name you expect. A control is usable only if its name says what it does. A control without a name does not exist for you, whatever the screenshot shows: never tap it by coordinates, and record it as `hidden`.';
+  'You find controls only by their accessibility name. Before each tap, find the control by the name you expect in the element list. A control is usable only if its name says what it does. A control without a name does not exist for you, whatever the screenshot shows: never tap it by coordinates, and record it as `hidden`.';
 
 const bullets = (items) => items.map((s) => `- ${s.trim()}`).join('\n');
 
@@ -36,8 +36,8 @@ function runSection({ id, p, taskId, task, run }) {
 - label: ${p.label.trim()}
 - task: \`${taskId}\`
 - commit: \`${run.commit}\`
-- \`simulator_start\`: \`appId\` ${run.appId}, \`buildId\` ${run.buildId}, \`name\` "Persona ${id} ${taskId} at ${run.commit.slice(0, 7)}", \`maxDurationMinutes\` ${run.maxMinutes}
-- Time limit: stop driving ${driveMinutes} minutes after the session starts.
+- build: \`${run.buildId}\`
+- Time limit: stop driving ${driveMinutes} minutes after you start.
 - Judge whether the goal is reached by this, which the person does not know: ${task.done_when.trim()}`;
 }
 
@@ -121,12 +121,11 @@ function main() {
   }
 
   const run = {
-    appId: process.env.APP_ID,
     buildId: process.env.BUILD_ID,
     commit: process.env.GIT_COMMIT || 'unknown',
     maxMinutes: Number(process.env.MAX_MINUTES || SIMULATOR_MINUTE_LIMIT),
   };
-  if (!run.appId || !run.buildId) fail('APP_ID and BUILD_ID must be set.');
+  if (!run.buildId) fail('BUILD_ID must be set.');
   if (!Number.isInteger(run.maxMinutes) || run.maxMinutes < 1 || run.maxMinutes > SIMULATOR_MINUTE_LIMIT) {
     fail(`MAX_MINUTES must be a whole number from 1 to ${SIMULATOR_MINUTE_LIMIT}.`);
   }

@@ -12,19 +12,18 @@ how it recovered, and whether it reached the goal.
 
 1. EAS fingerprints the app and looks for a matching `preview-simulator` build.
    It repacks that build with the current JavaScript, or builds a new one.
-2. Each persona job renders its prompt with `.eas/persona/render.mjs` and starts
-   an agent with its own simulator session.
-3. The **Personas** doc lists the build and each persona job's status.
-
-Each persona's report, outcome and session ID are in the log of the `drive`
-job inside its `persona_<name>` job, on the run page on expo.dev.
+2. Each persona job runs `.eas/persona/drive.sh`: it renders the persona's
+   prompt, starts its own simulator session, and runs Claude Code headless to
+   drive the app through [agent-device](https://docs.expo.dev/agents/agent-device/).
+3. The **Personas** doc on the run page shows each persona's report. Each
+   persona job's artifacts hold its screenshots and agent log.
 
 ## What a run costs
 
-Each persona uses one EAS agent job and the active minutes of one EAS Simulator
-session, which stops when the drive ends. `max_minutes` (1 to 40, default 40)
-caps each session, so five personas at `max_minutes=15` request at most 75
-minutes. A run also uses one small job per persona to render its prompt, plus
+Each persona uses one EAS job, the active minutes of one Expo Simulators
+session (it stops when the drive ends), and usage of your Claude subscription.
+`max_minutes` (1 to 40, default 40) caps each session and each agent, so five
+personas at `max_minutes=15` use at most 75 simulator minutes. A run also uses
 the fingerprint and the build or repack. Account concurrency decides how many
 personas run at once.
 [Expo Simulators usage and billing](https://docs.expo.dev/eas/simulators/reference/usage-and-billing/)
@@ -34,10 +33,11 @@ personas run at once.
 [SETUP.md](SETUP.md) is the full procedure. In short:
 
 1. The app needs an EAS project on an account with Expo Simulators access
-   (`eas simulator:availability`) and a Claude connection, which you add in the
-   account settings on expo.dev. The agent jobs use that connection
-   (`agent_kind: claude-code`) and need no workflow secrets. The connection can
-   expire; then connect Claude again.
+   (`eas simulator:availability`), and two secrets in its EAS `preview`
+   environment: `CLAUDE_CODE_OAUTH_TOKEN` from `claude setup-token` (runs use
+   your Claude subscription), and `EXPO_TOKEN_SIMULATOR`, a robot user's token
+   with the Developer role. Each persona's agent can read the `preview`
+   environment, so keep no other secrets there.
 2. Add an iOS simulator build profile to `eas.json`:
 
    ```json
@@ -54,9 +54,10 @@ personas run at once.
    Put any variables the app needs to build or run in the EAS `preview`
    environment, and keep app config inputs the same for the fingerprint, build
    and repack so they resolve the same app variant.
-3. Copy [`.eas/persona/`](.eas/persona/), [`.eas/workflows/`](.eas/workflows/),
+3. Copy [`.eas/persona/`](.eas/persona/), `persona-swarm.yml` and
+   `persona-run.yml` from [`.eas/workflows/`](.eas/workflows/),
    [`personas/`](personas/) and [`tasks/`](tasks/) into the app, keeping their
-   paths.
+   paths. Add `.env.eas-simulator` and `agent-output/` to `.gitignore`.
 4. Write the app's purpose and vocabulary in `personas/_app.yaml` and its main
    task in `tasks/main.yaml`. Blind personas get no briefing, briefed personas
    get the purpose, and expert personas get the purpose and vocabulary. `notes`
@@ -101,3 +102,6 @@ each with a 15-minute cap. Minutes are active simulator time.
 | returning-lapsed | 1.13 | `goal-achieved-with-friction` |
 | power-user | 0.96 | `goal-achieved` |
 | low-vision | 0.94 | `abandoned` |
+
+`persona-run-agent-job.yml` is the same run as an EAS agent job, for when
+agent jobs are generally available. Nothing calls it.

@@ -53,7 +53,7 @@ the accounts you can use.
   `owner`). Use that account below.
 - `projectId` is missing: ask the human which account must own the project.
   List the accounts from `whoami`, and say that this account needs Expo
-  Simulators access and a Claude connection (step 7). Then run
+  Simulators access (step 7). Then run
   `npx eas-cli@latest init --non-interactive --account <account>`. Without
   `--account`, it fails when the login has more than one account. If it fails
   because the app config is dynamic, show the human the output; it says which
@@ -127,8 +127,16 @@ cp "$PS_SRC"/tasks/*.yaml "$PS_SRC/tasks/_SCHEMA.md" tasks/
 Keep the app's other files in `.eas/workflows/`. The two workflows refer to
 each other and to these paths; do not rename or move them.
 
+Add these two lines to the app's `.gitignore` if they are missing. The first
+file holds a simulator session token; the second holds each run's screenshots:
+
+```
+.env.eas-simulator
+agent-output/
+```
+
 Check: `ls .eas/persona .eas/workflows personas tasks` shows `prompt.md`,
-`render.mjs`, both workflow files, `_app.yaml`, `_SCHEMA.md` and five persona
+`render.mjs`, `drive.sh`, both workflow files, `_app.yaml`, `_SCHEMA.md` and five persona
 files in `personas/`, and `_SCHEMA.md`, `main.yaml` and `finish-an-item.yaml`
 in `tasks/`.
 
@@ -232,7 +240,7 @@ in place of `main`:
 
 ```sh
 for p in first-timer skeptic returning-lapsed power-user low-vision; do
-  APP_ID=check BUILD_ID=check node .eas/persona/render.mjs "$p" main > /dev/null && echo "$p ok"
+  BUILD_ID=check node .eas/persona/render.mjs "$p" main > /dev/null && echo "$p ok"
 done
 grep -n -i -E "checklist|errand|list" personas/*.yaml tasks/*.yaml || true
 ```
@@ -254,9 +262,21 @@ npx eas-cli@latest simulator:availability --json
 it does not: ask question 1. A login or network error is not an answer: fix it
 as in step 2 and run the check again.
 
-You cannot check the Claude connection: the human connects Claude on the
-owner account in the Expo dashboard (account settings on expo.dev). A
-connection can expire; then agent jobs fail until the human connects it again.
+Check the two secrets the persona jobs need in the EAS `preview` environment:
+
+```sh
+npx eas-cli@latest env:list --environment preview
+```
+
+- `CLAUDE_CODE_OAUTH_TOKEN`: each persona job runs Claude Code with it. It
+  uses the human's Claude subscription (Pro, Max, Team or Enterprise).
+- `EXPO_TOKEN_SIMULATOR`: each persona job starts its simulator session with
+  it. Use a robot user's token with the Developer role, not a personal token.
+
+If either name is missing, ask question 2. Never ask for a token's value, and
+never put one in a file, a command you run or a message. The agent in each
+persona job can read every variable of `preview`, so tell the human to keep no
+other secrets there.
 
 If the human already answered any of the questions below (for example in the
 request that started this setup), use that answer and do not ask it again.
@@ -265,8 +285,16 @@ Ask the rest in one message:
 1. Only if the check failed: "The Expo account `<account>` has no Expo
    Simulators access. Please enable it (https://docs.expo.dev/eas/simulators/),
    then tell me."
-2. "Is Claude connected on `<account>`? If not, or if you are not sure, please
-   connect it in that account's settings on expo.dev, then tell me."
+2. Only for a missing name: "The persona jobs need these secrets in the EAS
+   `preview` environment. Please add them from your terminal, then tell me:
+   - `CLAUDE_CODE_OAUTH_TOKEN`: run `claude setup-token`, then
+     `npx eas-cli@latest env:create --environment preview --name CLAUDE_CODE_OAUTH_TOKEN --visibility secret`
+     and paste the token when asked. Runs use your Claude subscription.
+   - `EXPO_TOKEN_SIMULATOR`: on expo.dev, open the account's settings, then
+     Access tokens. Create a robot user with the Developer role and a token
+     for it, then
+     `npx eas-cli@latest env:create --environment preview --name EXPO_TOKEN_SIMULATOR --visibility secret`
+     and paste it."
 3. Only if a task has `start: signed-in`: "Task `<id>` starts signed in. Please
    create a test account that only these tests use (with the data the task
    needs, such as <example>), and add it to the EAS `preview` environment:
@@ -303,10 +331,8 @@ Check: the command prints a link to the run on expo.dev. Keep it. Do not wait
 for the run to finish; the first run also builds the app.
 
 Results: open the run page on expo.dev. The **Personas** doc lists each
-persona's job status. Each persona's report and session ID are in the log of
-the `drive` job inside its `persona_<name>` job (for example
-`persona_first_timer`). On the run page, the `drive` job is named
-`Persona <name>`.
+persona's job status and report. Each persona's screenshots and agent log are
+in the artifacts of its `Persona <name>` job.
 
 ## 9. Report
 
@@ -318,9 +344,8 @@ Tell the human, in at most six lines:
 - the tasks you wrote (ID and goal) and whether a test account is still needed;
 - the `preview-simulator` profile you added (or kept), and any
   `cli.appVersionSource` or bundle identifier you added;
-- where results appear: on the run page, the **Personas** doc and the log of
-  the `drive` job inside each `persona_<name>` job (for example
-  `persona_first_timer`);
+- where results appear: the **Personas** doc on the run page, and each
+  `Persona <name>` job's artifacts for screenshots;
 - how to run again, or run another task:
   `npx eas-cli@latest workflow:run .eas/workflows/persona-swarm.yml -F max_minutes=15 -F task=<task id>`.
 
