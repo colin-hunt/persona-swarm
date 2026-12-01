@@ -23,7 +23,8 @@ how it recovered, and whether it reached the goal.
 Each persona uses one EAS job, the active minutes of one Expo Simulators
 session (it stops when the drive ends), and usage of your Claude subscription.
 `max_minutes` (1 to 40, default 40) caps each session and each agent, so five
-personas at `max_minutes=15` use at most 75 simulator minutes. A run also uses
+personas at `max_minutes=15` use at most 75 simulator minutes. The five agents
+run at once on one Claude subscription, so its rate limits apply. A run also uses
 the fingerprint and the build or repack. Account concurrency decides how many
 personas run at once.
 [Expo Simulators usage and billing](https://docs.expo.dev/eas/simulators/reference/usage-and-billing/)

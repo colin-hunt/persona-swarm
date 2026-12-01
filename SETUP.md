@@ -273,7 +273,8 @@ npx eas-cli@latest env:list --environment preview
 - `EXPO_TOKEN_SIMULATOR`: each persona job starts its simulator session with
   it. Use a robot user's token with the Developer role, not a personal token.
 
-If either name is missing, ask question 2. Never ask for a token's value, and
+If either name is missing, ask question 2. The human runs the commands in it
+from the app folder. Never ask for a token's value, and
 never put one in a file, a command you run or a message. The agent in each
 persona job can read every variable of `preview`, so tell the human to keep no
 other secrets there.
@@ -300,7 +301,8 @@ Ask the rest in one message:
    needs, such as <example>), and add it to the EAS `preview` environment:
    `npx eas-cli@latest env:create --environment preview --name PERSONA_TEST_USERNAME --value '<username>' --visibility sensitive`
    and the same for `PERSONA_TEST_PASSWORD` with `--visibility secret`. The
-   password goes into the agent's prompt, so it can show in job logs." Do not
+   password goes into the agent's prompt, so it can show in job logs and
+   artifacts." Do not
    ask for the password yourself.
 4. "A run with `max_minutes=5` uses up to 25 simulator minutes and one iOS
    simulator build. May I start one?"
