@@ -270,12 +270,12 @@ npx eas-cli@latest env:list --environment preview
 
 - `CLAUDE_CODE_OAUTH_TOKEN`: each persona job runs Claude Code with it. It
   uses the human's Claude subscription (Pro, Max, Team or Enterprise).
-- `EXPO_TOKEN_SIMULATOR`: each persona job starts its simulator session with
-  it. Use a robot user's token with the Developer role, not a personal token.
+- `EXPO_TOKEN`: each persona job starts its simulator session with it. Use a
+  robot user's token with the Developer role, not a personal token.
 
-If either name is missing, ask question 2. The human runs the commands in it
-from the app folder. Never ask for a token's value, and
-never put one in a file, a command you run or a message. The agent in each
+If either name is missing, ask question 2. The human runs its commands from
+the app folder. Never ask for a token's value, and never put one in a file, a
+command you run or a message. The agent in each
 persona job can read every variable of `preview`, so tell the human to keep no
 other secrets there.
 
@@ -291,10 +291,10 @@ Ask the rest in one message:
    - `CLAUDE_CODE_OAUTH_TOKEN`: run `claude setup-token`, then
      `npx eas-cli@latest env:create --environment preview --name CLAUDE_CODE_OAUTH_TOKEN --visibility secret`
      and paste the token when asked. Runs use your Claude subscription.
-   - `EXPO_TOKEN_SIMULATOR`: on expo.dev, open the account's settings, then
+   - `EXPO_TOKEN`: on expo.dev, open the account's settings, then
      Access tokens. Create a robot user with the Developer role and a token
      for it, then
-     `npx eas-cli@latest env:create --environment preview --name EXPO_TOKEN_SIMULATOR --visibility secret`
+     `npx eas-cli@latest env:create --environment preview --name EXPO_TOKEN --visibility secret`
      and paste it."
 3. Only if a task has `start: signed-in`: "Task `<id>` starts signed in. Please
    create a test account that only these tests use (with the data the task

@@ -36,9 +36,9 @@ personas run at once.
 1. The app needs an EAS project on an account with Expo Simulators access
    (`eas simulator:availability`), and two secrets in its EAS `preview`
    environment: `CLAUDE_CODE_OAUTH_TOKEN` from `claude setup-token` (runs use
-   your Claude subscription), and `EXPO_TOKEN_SIMULATOR`, a robot user's token
-   with the Developer role. Each persona's agent can read the `preview`
-   environment, so keep no other secrets there.
+   your Claude subscription), and `EXPO_TOKEN`, a robot user's token with the
+   Developer role. Each persona's agent can read the `preview` environment, so
+   keep no other secrets there.
 2. Add an iOS simulator build profile to `eas.json`:
 
    ```json

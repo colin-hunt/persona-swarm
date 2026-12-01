@@ -3,6 +3,7 @@ set -euo pipefail
 
 : "${PERSONA:?}" "${TASK:?}" "${BUILD_ID:?}" "${APP_ID:?}" "${MAX_MINUTES:?}"
 : "${CLAUDE_CODE_OAUTH_TOKEN:?Add CLAUDE_CODE_OAUTH_TOKEN to the EAS preview environment as a secret.}"
+: "${EXPO_TOKEN:?Add EXPO_TOKEN to the EAS preview environment as a secret.}"
 
 EAS='npx --yes eas-cli@latest'
 DEVICE="$EAS simulator:exec npx --yes agent-device@latest"
@@ -13,7 +14,6 @@ mkdir -p agent-output/screens
 
 node .eas/persona/render.mjs "$PERSONA" "$TASK" > "$PROMPT"
 
-export EXPO_TOKEN="${EXPO_TOKEN_SIMULATOR:-${EXPO_TOKEN:-}}"
 $EAS simulator:start --platform ios --type agent-device --non-interactive \
   --build-id "$BUILD_ID" --name "Persona $PERSONA, task $TASK" --tag persona-swarm \
   --max-duration-minutes "$MAX_MINUTES" --max-idle-time-minutes 10 --json > /dev/null
@@ -43,7 +43,7 @@ is the run's result.
 EOF
 
 status=0
-env -u EXPO_TOKEN -u EXPO_TOKEN_SIMULATOR timeout -k 30s "$((MAX_MINUTES * 60 - 30))s" \
+env -u EXPO_TOKEN timeout -k 30s "$((MAX_MINUTES * 60 - 30))s" \
   npx --yes @anthropic-ai/claude-code@latest -p "Do the task that standard input describes." \
   --allowedTools "Read,Edit(./agent-output/**),Bash(date),Bash($DEVICE *)" \
   --permission-mode dontAsk --max-turns 200 \
