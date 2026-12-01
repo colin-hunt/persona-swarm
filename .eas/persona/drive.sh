@@ -45,7 +45,7 @@ EOF
 status=0
 env -u EXPO_TOKEN timeout -k 30s "$((MAX_MINUTES * 60 - 30))s" \
   npx --yes @anthropic-ai/claude-code@latest -p "Do the task that standard input describes." \
-  --allowedTools "Read,Edit(./agent-output/**),Bash(date),Bash($DEVICE *)" \
+  --allowedTools "Read,Edit(./agent-output/**),Bash(date),Bash(date *),Bash($DEVICE *)" \
   --permission-mode dontAsk --max-turns 200 \
   --output-format stream-json --verbose < "$PROMPT" > "$LOG" || status=$?
 
@@ -56,6 +56,9 @@ if [ ! -s "$REPORT" ]; then
     reason="The agent ended (exit $status) without writing a report. Its last message: $(tail -n 1 "$LOG" | cut -c 1-300)"
   fi
   printf '**`%s` · `%s` — no report**\n\n%s\n' "$PERSONA" "$TASK" "$reason" > "$REPORT"
+fi
+if [ $(( $(grep -c '^```' "$REPORT") % 2 )) = 1 ]; then
+  echo '```' >> "$REPORT"
 fi
 cat "$REPORT"
 set-output report "$(cat "$REPORT")"
