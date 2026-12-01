@@ -24,8 +24,9 @@ cat >> "$PROMPT" << EOF
 
 ## Device
 
-The app is open on the simulator. Run each device command as
-\`$DEVICE <command>\`, alone, never joined with ;, && or |:
+The app is open on the simulator, and the folder agent-output/screens/
+exists. Run every shell command alone, never joined with ;, && or |. Run each
+device command as \`$DEVICE <command>\`:
 
 - \`screenshot agent-output/screens/<step>.png\`, then read that file: see the
   screen.
