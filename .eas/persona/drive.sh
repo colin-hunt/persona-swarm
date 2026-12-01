@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-: "${PERSONA:?}" "${TASK:?}" "${BUILD_ID:?}" "${APP_ID:?}" "${MAX_MINUTES:?}"
+: "${PERSONA:?}" "${TASK:?}" "${BUILD_ID:?}" "${MAX_MINUTES:?}"
+: "${APP_ID:?The build or repack job gave no app_identifier.}"
 : "${CLAUDE_CODE_OAUTH_TOKEN:?Add CLAUDE_CODE_OAUTH_TOKEN to the EAS preview environment as a secret.}"
 : "${EXPO_TOKEN:?Add EXPO_TOKEN to the EAS preview environment as a secret.}"
 
@@ -54,7 +55,7 @@ if [ ! -s "$REPORT" ]; then
   if [ "$status" = 124 ]; then
     reason="The agent ran out of time before it wrote a report."
   else
-    reason="The agent ended (exit $status) without writing a report. Its last message: $(tail -n 1 "$LOG" | cut -c 1-300)"
+    reason="The agent ended (exit $status) without writing a report. Its result: $(grep -o '"subtype":"[a-z_]*"' "$LOG" | tail -n 1 | cut -d '"' -f 4 || true)."
   fi
   printf '**`%s` · `%s` — no report**\n\n%s\n' "$PERSONA" "$TASK" "$reason" > "$REPORT"
 fi
