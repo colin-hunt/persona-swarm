@@ -2,7 +2,7 @@
 
 // Runs one persona: start a simulator, let Claude Code use the app, report back.
 
-import { execFileSync, spawnSync } from 'node:child_process';
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -11,6 +11,7 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const EAS = ['npx', '--yes', 'eas-cli@latest'];
 const DEVICE = [...EAS, 'simulator:exec', 'npx', '--yes', 'agent-device@latest'];
+const DEVICE_COMMAND = DEVICE.join(' ');
 const LOG = 'agent-output/agent-log.jsonl';
 const REPORT = 'agent-output/report.md';
 const OUTCOMES = [
@@ -26,10 +27,10 @@ const PROMPT_LIMIT = 32_000;
 const SIMULATOR_MINUTE_LIMIT = 40;
 const ID = /^[a-z0-9][a-z0-9-]*$/;
 
-function main() {
+async function main() {
   // Inputs from the workflow and the EAS preview environment.
-  const persona = required('PERSONA');
-  const task = required('TASK');
+  const personaId = required('PERSONA');
+  const taskId = required('TASK');
   const buildId = required('BUILD_ID');
   const maxMinutes = readMaxMinutes();
   const runUrl = required('RUN_URL');
@@ -38,18 +39,25 @@ function main() {
   fs.mkdirSync('agent-output/screens', { recursive: true });
 
   // 1. Build the instructions from the persona, the task and prompt.md.
-  const prompt = buildPrompt({ id: persona, taskId: task, buildId, maxMinutes }) + deviceSection();
+  const prompt = buildPrompt({ personaId, taskId, buildId, maxMinutes }) + deviceSection();
 
-  // 2. Start this persona's own cloud simulator with the app; always stop it afterwards.
-  const session = startSimulator({ persona, task, buildId, maxMinutes });
+  // 2. Start this persona's own cloud simulator with the app; always stop it afterwards,
+  //    also when the job is cancelled.
+  const session = startSimulator({ personaId, taskId, buildId, maxMinutes });
+  for (const signal of ['SIGTERM', 'SIGINT']) {
+    process.on(signal, () => {
+      stopSimulator();
+      process.exit(128 + os.constants.signals[signal]);
+    });
+  }
   let agentStatus;
   try {
     if (session.deviceRunSessionUrl) setOutput('session_link', `[Session](${session.deviceRunSessionUrl})`);
     setOutput('artifact_link', `[Artifact](${runUrl})`);
-    run(DEVICE, ['open', appId, '--platform', 'ios']);
+    runCommand(DEVICE, ['open', appId, '--platform', 'ios']);
 
     // 3. Run Claude Code headless.
-    agentStatus = runAgent(prompt, maxMinutes);
+    agentStatus = await runAgent(prompt, maxMinutes);
   } finally {
     stopSimulator();
   }
@@ -58,7 +66,7 @@ function main() {
   let reason = 'The report has no finding line.';
   if (!hasContent(REPORT)) {
     reason = noReportReason(agentStatus);
-    fs.writeFileSync(REPORT, `**\`${persona}\` · \`${task}\` — no report**\n\n${reason}\n`);
+    fs.writeFileSync(REPORT, `**\`${personaId}\` · \`${taskId}\` — no report**\n\n${reason}\n`);
   }
   closeOpenCodeBlock(REPORT);
   const report = fs.readFileSync(REPORT, 'utf8');
@@ -87,8 +95,8 @@ const BEHAVIOUR = {
 const NAMES_RULE =
   'You find controls only by their accessibility name. Before each tap, find the control by the name you expect in the element list. A control is usable only if its name says what it does. A control without a name does not exist for you, whatever the screenshot shows: never tap it by coordinates, and record it as `hidden`.';
 
-function buildPrompt({ id, taskId, buildId, maxMinutes }) {
-  const persona = loadYaml('personas', id);
+function buildPrompt({ personaId, taskId, buildId, maxMinutes }) {
+  const persona = loadYaml('personas', personaId);
   const task = loadYaml('tasks', taskId);
   const appFile = path.join(ROOT, 'personas', '_app.yaml');
   const app = persona.knowledge_level !== 'blind' && fs.existsSync(appFile) ? readYaml(appFile) : {};
@@ -102,7 +110,7 @@ function buildPrompt({ id, taskId, buildId, maxMinutes }) {
 
   const sections = [
     instructions.trim(),
-    runSection({ id, persona, taskId, task, runInfo }),
+    runSection({ personaId, persona, taskId, task, runInfo }),
     task.start === 'signed-in' && signInSection(account),
     whoYouAreSection(persona, task, app),
     persona.believes.length && `### What you assume, rightly or wrongly\n\n${bullets(persona.believes)}`,
@@ -115,11 +123,11 @@ function buildPrompt({ id, taskId, buildId, maxMinutes }) {
   return prompt;
 }
 
-function runSection({ id, persona, taskId, task, runInfo }) {
+function runSection({ personaId, persona, taskId, task, runInfo }) {
   const driveMinutes = Math.min(Math.max(runInfo.maxMinutes - 10, 5), runInfo.maxMinutes - 0.5);
   return `## Run
 
-- persona: \`${id}\`
+- persona: \`${personaId}\`
 - label: ${persona.label.trim()}
 - task: \`${taskId}\`
 - commit: \`${runInfo.commit}\`
@@ -166,13 +174,12 @@ function behaviourSection(persona) {
 
 // Tell the agent how to drive the device and where to write its report.
 function deviceSection() {
-  const device = DEVICE.join(' ');
   return `
 ## Device
 
 The app is open on the simulator, and the folder agent-output/screens/
 exists. Run every shell command alone, never joined with ;, && or |. Run each
-device command as \`${device} <command>\`:
+device command as \`${DEVICE_COMMAND} <command>\`:
 
 - \`screenshot agent-output/screens/<step>.png\`, then read that file: see the
   screen.
@@ -205,14 +212,14 @@ function readYaml(file) {
 
 // ---- Step 2: the simulator ----------------------------------------------------
 
-function startSimulator({ persona, task, buildId, maxMinutes }) {
-  const json = run(EAS, [
+function startSimulator({ personaId, taskId, buildId, maxMinutes }) {
+  const json = runCommand(EAS, [
     'simulator:start', '--platform', 'ios', '--type', 'agent-device', '--non-interactive',
-    '--build-id', buildId, '--name', `Persona ${persona}, task ${task}`, '--tag', 'persona-swarm',
+    '--build-id', buildId, '--name', `Persona ${personaId}, task ${taskId}`, '--tag', 'persona-swarm',
     '--max-duration-minutes', String(maxMinutes), '--max-idle-time-minutes', '10', '--json',
   ]);
   try {
-    return JSON.parse(json);
+    return JSON.parse(json) ?? {};
   } catch {
     return {};
   }
@@ -227,24 +234,30 @@ function stopSimulator() {
 // The agent may only read, run `date` and device commands, and write in agent-output/.
 // It never sees the job's EXPO_TOKEN. `timeout` stops it 30 seconds before the
 // simulator's own limit, and kills it 30 seconds after that if it is still running.
+// Returns the exit code, as a shell would: 124 means `timeout` stopped it.
 function runAgent(prompt, maxMinutes) {
-  const device = DEVICE.join(' ');
-  const { EXPO_TOKEN, ...agentEnv } = process.env;
+  const agentEnv = { ...process.env };
+  delete agentEnv.EXPO_TOKEN;
   const log = fs.openSync(LOG, 'w');
-  const result = spawnSync(
+  const agent = spawn(
     'timeout',
     [
       '-k', '30s', `${maxMinutes * 60 - 30}s`,
       'npx', '--yes', '@anthropic-ai/claude-code@latest', '-p', 'Do the task that standard input describes.',
-      '--allowedTools', `Read,Edit(./agent-output/**),Bash(date),Bash(date *),Bash(${device} *)`,
+      '--allowedTools', `Read,Edit(./agent-output/**),Bash(date),Bash(date *),Bash(${DEVICE_COMMAND} *)`,
       '--permission-mode', 'dontAsk', '--max-turns', '200',
       '--output-format', 'stream-json', '--verbose',
     ],
-    { input: prompt, stdio: ['pipe', log, 'inherit'], env: agentEnv, maxBuffer: Infinity },
+    { stdio: ['pipe', log, 'inherit'], env: agentEnv },
   );
-  fs.closeSync(log);
-  if (result.error) return 127;
-  return result.status ?? 128 + os.constants.signals[result.signal];
+  agent.stdin.end(prompt);
+  return new Promise((resolve) => {
+    agent.on('error', () => resolve(127));
+    agent.on('close', (code, signal) => {
+      fs.closeSync(log);
+      resolve(code ?? 128 + os.constants.signals[signal]);
+    });
+  });
 }
 
 // ---- Step 4: the result -------------------------------------------------------
@@ -297,7 +310,7 @@ function readMaxMinutes() {
 }
 
 // Runs a command, fails the step if it fails, and returns its standard output.
-function run([command, ...baseArgs], args) {
+function runCommand([command, ...baseArgs], args) {
   return execFileSync(command, [...baseArgs, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] });
 }
 
@@ -314,4 +327,4 @@ function fail(message) {
   process.exit(1);
 }
 
-main();
+await main();
