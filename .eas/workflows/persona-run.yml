@@ -29,6 +29,9 @@ jobs:
   drive:
     name: Persona ${{ inputs.persona }}
     environment: preview
+    permissions:
+      account:
+        role: developer
     env:
       PERSONA: ${{ inputs.persona }}
       TASK: ${{ inputs.task }}
