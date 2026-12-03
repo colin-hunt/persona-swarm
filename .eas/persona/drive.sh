@@ -18,8 +18,10 @@ session=$($EAS simulator:start --platform ios --type agent-device --non-interact
   --build-id "$BUILD_ID" --name "Persona $PERSONA, task $TASK" --tag persona-swarm \
   --max-duration-minutes "$MAX_MINUTES" --max-idle-time-minutes 10 --json)
 trap '$EAS simulator:stop --non-interactive > /dev/null 2>&1 || true' EXIT
-session_url=$(echo "$session" | node -p 'JSON.parse(require("fs").readFileSync(0)).deviceRunSessionUrl')
-set-output session_link "[Session and recording]($session_url)"
+session_url=$(echo "$session" | node -p 'JSON.parse(require("fs").readFileSync(0)).deviceRunSessionUrl ?? ""' || true)
+if [ -n "$session_url" ]; then
+  set-output session_link "[Session and recording]($session_url)"
+fi
 set-output artifact_link "[persona-$PERSONA]($RUN_URL)"
 $DEVICE open "$APP_ID" --platform ios > /dev/null
 
@@ -66,4 +68,10 @@ if [ $(( $(grep -c '^```' "$REPORT") % 2 )) = 1 ]; then
 fi
 cat "$REPORT"
 set-output report "$(cat "$REPORT")"
-set-output outcome "$(sed -n 's/^outcome: *//p' "$REPORT" | head -n 1)"
+outcome=$(awk '/^outcome:/ { print $2; exit }' "$REPORT")
+case "$outcome" in
+  goal-achieved | goal-achieved-with-friction | abandoned | wall) ;;
+  blocked-by-defect | blocked-by-environment | inconclusive-timeout) ;;
+  *) outcome=no-outcome ;;
+esac
+set-output outcome "$outcome"

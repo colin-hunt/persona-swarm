@@ -62,3 +62,4 @@ jobs:
           type: other
           name: persona-${{ inputs.persona }}
           path: agent-output/**/*
+          ignore_error: true
