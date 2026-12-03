@@ -24,7 +24,7 @@ mkdir -p .eas/workflows
 cp -R /tmp/persona-swarm/.eas/persona .eas/
 cp /tmp/persona-swarm/.eas/workflows/persona-swarm.yml /tmp/persona-swarm/.eas/workflows/persona-run.yml .eas/workflows/
 cp -R /tmp/persona-swarm/personas /tmp/persona-swarm/tasks .
-printf '.env.eas-simulator\nagent-output/\n' >> .gitignore
+printf '\n.env.eas-simulator\nagent-output/\n' >> .gitignore
 rm -rf /tmp/persona-swarm
 ```
 
@@ -84,7 +84,7 @@ claude setup-token
 It opens a browser to sign in, then prints a token. Copy it, then:
 
 ```sh
-npx eas-cli@latest env:set --environment preview --name CLAUDE_CODE_OAUTH_TOKEN --visibility secret
+npx eas-cli@latest env:set --environment preview --name CLAUDE_CODE_OAUTH_TOKEN --type string --visibility secret
 ```
 
 Paste the token when it asks for the value. Each persona's agent can read every
