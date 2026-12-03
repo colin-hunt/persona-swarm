@@ -1,0 +1,8 @@
+label: Make a first checklist
+start: fresh
+goal: "Make a checklist for errands I need to run today, with at least two things on it"
+done_when: >-
+  A checklist with at least two items the person typed is on screen.
+notes: >-
+  The app's main task: the first thing a new user would do. Every persona runs
+  this one unless the run names another task.
