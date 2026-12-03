@@ -129,32 +129,12 @@ jobs:
 
         Task `${{ inputs.task || 'main' }}`. Build `${{ after.repack.outputs.build_id || after.build.outputs.build_id || 'none' }}` at `${{ after.repack.outputs.git_commit_hash || after.build.outputs.git_commit_hash || github.sha }}`.
 
-        | Persona | Job |
-        |---|---|
-        | first-timer | `${{ after.persona_first_timer.status }}` |
-        | skeptic | `${{ after.persona_skeptic.status }}` |
-        | returning-lapsed | `${{ after.persona_returning_lapsed.status }}` |
-        | power-user | `${{ after.persona_power_user.status }}` |
-        | low-vision | `${{ after.persona_low_vision.status }}` |
+        | Persona | Result | Finding | Links |
+        |---|---|---|---|
+        | first-timer | `${{ after.persona_first_timer.outputs.outcome || after.persona_first_timer.status }}` | ${{ after.persona_first_timer.outputs.finding || 'The job did not finish.' }} | ${{ after.persona_first_timer.outputs.session_link || 'none' }} · ${{ after.persona_first_timer.outputs.artifact_link || 'none' }} |
+        | skeptic | `${{ after.persona_skeptic.outputs.outcome || after.persona_skeptic.status }}` | ${{ after.persona_skeptic.outputs.finding || 'The job did not finish.' }} | ${{ after.persona_skeptic.outputs.session_link || 'none' }} · ${{ after.persona_skeptic.outputs.artifact_link || 'none' }} |
+        | returning-lapsed | `${{ after.persona_returning_lapsed.outputs.outcome || after.persona_returning_lapsed.status }}` | ${{ after.persona_returning_lapsed.outputs.finding || 'The job did not finish.' }} | ${{ after.persona_returning_lapsed.outputs.session_link || 'none' }} · ${{ after.persona_returning_lapsed.outputs.artifact_link || 'none' }} |
+        | power-user | `${{ after.persona_power_user.outputs.outcome || after.persona_power_user.status }}` | ${{ after.persona_power_user.outputs.finding || 'The job did not finish.' }} | ${{ after.persona_power_user.outputs.session_link || 'none' }} · ${{ after.persona_power_user.outputs.artifact_link || 'none' }} |
+        | low-vision | `${{ after.persona_low_vision.outputs.outcome || after.persona_low_vision.status }}` | ${{ after.persona_low_vision.outputs.finding || 'The job did not finish.' }} | ${{ after.persona_low_vision.outputs.session_link || 'none' }} · ${{ after.persona_low_vision.outputs.artifact_link || 'none' }} |
 
-        ## first-timer
-
-        ${{ after.persona_first_timer.outputs.report || 'No report: the job did not finish.' }}
-
-        ## skeptic
-
-        ${{ after.persona_skeptic.outputs.report || 'No report: the job did not finish.' }}
-
-        ## returning-lapsed
-
-        ${{ after.persona_returning_lapsed.outputs.report || 'No report: the job did not finish.' }}
-
-        ## power-user
-
-        ${{ after.persona_power_user.outputs.report || 'No report: the job did not finish.' }}
-
-        ## low-vision
-
-        ${{ after.persona_low_vision.outputs.report || 'No report: the job did not finish.' }}
-
-        Screenshots and each agent's log are in the artifacts of each persona's job. Find each recording under Simulator Sessions in the project dashboard.
+        The session has the screen recording. The artifact has the full report, screenshots and agent log.
