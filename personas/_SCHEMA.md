@@ -4,7 +4,7 @@ A persona is one YAML file in this folder. For example, `first-timer.yaml`
 runs as `first-timer`. Use lowercase letters, digits, and dashes for IDs.
 Start each ID with a letter or digit.
 
-`.eas/persona/drive.mjs` builds the persona's prompt. Each
+`.eas/persona/build-prompt.mjs` builds the persona's prompt. Each
 field should affect a decision the persona makes or how they describe it.
 Use the persona's own words for their assumptions. What the persona tries
 to do comes from a task in `tasks/` (see [tasks/_SCHEMA.md](../tasks/_SCHEMA.md)),
@@ -52,7 +52,7 @@ vocabulary: |
 
 ## knowledge_level
 
-`drive.mjs` selects the app briefing from `_app.yaml` by knowledge level.
+`build-prompt.mjs` selects the app briefing from `_app.yaml` by knowledge level.
 
 | Level | The agent is told |
 | --- | --- |
@@ -62,7 +62,7 @@ vocabulary: |
 
 Briefed and expert personas also receive any prior experience listed in
 `knows`. Keep `knows` empty for blind personas and keep app facts out of their
-other fields. `drive.mjs` omits `notes` at every level.
+other fields. `build-prompt.mjs` omits `notes` at every level.
 
 ## tech_literacy
 

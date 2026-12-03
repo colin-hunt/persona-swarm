@@ -12,54 +12,39 @@ on:
       build_id:
         type: string
         required: true
-      app_id:
-        type: string
-        required: true
       commit:
         type: string
         default: unknown
-      max_minutes:
-        type: string
-        default: '40'
     outputs:
-      finding:
-        value: ${{ jobs.drive.outputs.finding }}
-      outcome:
-        value: ${{ jobs.drive.outputs.outcome }}
-      session_link:
-        value: ${{ jobs.drive.outputs.session_link }}
-      artifact_link:
-        value: ${{ jobs.drive.outputs.artifact_link }}
+      agent_run_id:
+        value: ${{ jobs.drive.outputs.agent_run_id }}
 
 jobs:
-  drive:
-    name: Persona ${{ inputs.persona }}
+  prompt:
+    name: Prompt for ${{ inputs.persona }}
     environment: preview
-    permissions:
-      account:
-        role: developer
     env:
       PERSONA: ${{ inputs.persona }}
       TASK: ${{ inputs.task }}
       BUILD_ID: ${{ inputs.build_id }}
-      APP_ID: ${{ inputs.app_id }}
       GIT_COMMIT: ${{ inputs.commit }}
-      MAX_MINUTES: ${{ inputs.max_minutes }}
-      RUN_URL: ${{ workflow.url }}
     outputs:
-      finding: ${{ steps.drive.outputs.finding }}
-      outcome: ${{ steps.drive.outputs.outcome }}
-      session_link: ${{ steps.drive.outputs.session_link }}
-      artifact_link: ${{ steps.drive.outputs.artifact_link }}
+      prompt: ${{ steps.prompt.outputs.prompt }}
     steps:
       - uses: eas/checkout
-      - uses: eas/install_node_modules
-      - id: drive
-        run: node .eas/persona/drive.mjs
-      - uses: eas/upload_artifact
-        if: ${{ always() }}
-        with:
-          type: other
-          name: persona-${{ inputs.persona }}
-          path: agent-output/**/*
-          ignore_error: true
+      - id: prompt
+        run: node .eas/persona/build-prompt.mjs
+
+  drive:
+    name: Persona ${{ inputs.persona }}
+    type: agent
+    needs: [prompt]
+    params:
+      agent_kind: claude-code
+      max_duration_minutes: 20
+      limits:
+        builds: 0
+        simulator_minutes: 15
+        sandbox_minutes: 0
+        concurrent_sandboxes: 0
+      prompt: ${{ needs.prompt.outputs.prompt }}

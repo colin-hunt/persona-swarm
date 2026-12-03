@@ -3,10 +3,6 @@ name: Persona swarm
 on:
   workflow_dispatch:
     inputs:
-      max_minutes:
-        type: string
-        description: Cap on each simulator session, from 1 to 40 minutes
-        default: '40'
       task:
         type: string
         description: The task in tasks/ to run, without .yaml
@@ -59,10 +55,8 @@ jobs:
     with:
       persona: first-timer
       build_id: ${{ after.repack.outputs.build_id || after.build.outputs.build_id }}
-      app_id: ${{ after.repack.outputs.app_identifier || after.build.outputs.app_identifier }}
       commit: ${{ after.repack.outputs.git_commit_hash || after.build.outputs.git_commit_hash || github.sha }}
       task: ${{ inputs.task || 'main' }}
-      max_minutes: ${{ inputs.max_minutes || '40' }}
 
   persona_skeptic:
     uses: ./.eas/workflows/persona-run.yml
@@ -71,10 +65,8 @@ jobs:
     with:
       persona: skeptic
       build_id: ${{ after.repack.outputs.build_id || after.build.outputs.build_id }}
-      app_id: ${{ after.repack.outputs.app_identifier || after.build.outputs.app_identifier }}
       commit: ${{ after.repack.outputs.git_commit_hash || after.build.outputs.git_commit_hash || github.sha }}
       task: ${{ inputs.task || 'main' }}
-      max_minutes: ${{ inputs.max_minutes || '40' }}
 
   persona_returning_lapsed:
     uses: ./.eas/workflows/persona-run.yml
@@ -83,10 +75,8 @@ jobs:
     with:
       persona: returning-lapsed
       build_id: ${{ after.repack.outputs.build_id || after.build.outputs.build_id }}
-      app_id: ${{ after.repack.outputs.app_identifier || after.build.outputs.app_identifier }}
       commit: ${{ after.repack.outputs.git_commit_hash || after.build.outputs.git_commit_hash || github.sha }}
       task: ${{ inputs.task || 'main' }}
-      max_minutes: ${{ inputs.max_minutes || '40' }}
 
   persona_power_user:
     uses: ./.eas/workflows/persona-run.yml
@@ -95,10 +85,8 @@ jobs:
     with:
       persona: power-user
       build_id: ${{ after.repack.outputs.build_id || after.build.outputs.build_id }}
-      app_id: ${{ after.repack.outputs.app_identifier || after.build.outputs.app_identifier }}
       commit: ${{ after.repack.outputs.git_commit_hash || after.build.outputs.git_commit_hash || github.sha }}
       task: ${{ inputs.task || 'main' }}
-      max_minutes: ${{ inputs.max_minutes || '40' }}
 
   persona_low_vision:
     uses: ./.eas/workflows/persona-run.yml
@@ -107,10 +95,8 @@ jobs:
     with:
       persona: low-vision
       build_id: ${{ after.repack.outputs.build_id || after.build.outputs.build_id }}
-      app_id: ${{ after.repack.outputs.app_identifier || after.build.outputs.app_identifier }}
       commit: ${{ after.repack.outputs.git_commit_hash || after.build.outputs.git_commit_hash || github.sha }}
       task: ${{ inputs.task || 'main' }}
-      max_minutes: ${{ inputs.max_minutes || '40' }}
 
   summary:
     name: Personas
@@ -129,12 +115,12 @@ jobs:
 
         Task `${{ inputs.task || 'main' }}`. Build `${{ after.repack.outputs.build_id || after.build.outputs.build_id || 'none' }}` at `${{ after.repack.outputs.git_commit_hash || after.build.outputs.git_commit_hash || github.sha }}`.
 
-        | Persona | Result | Finding | Links |
-        |---|---|---|---|
-        | first-timer | `${{ after.persona_first_timer.outputs.outcome || after.persona_first_timer.status }}` | ${{ after.persona_first_timer.outputs.finding || 'The job did not finish.' }} | ${{ after.persona_first_timer.outputs.session_link || 'none' }} · ${{ after.persona_first_timer.outputs.artifact_link || 'none' }} |
-        | skeptic | `${{ after.persona_skeptic.outputs.outcome || after.persona_skeptic.status }}` | ${{ after.persona_skeptic.outputs.finding || 'The job did not finish.' }} | ${{ after.persona_skeptic.outputs.session_link || 'none' }} · ${{ after.persona_skeptic.outputs.artifact_link || 'none' }} |
-        | returning-lapsed | `${{ after.persona_returning_lapsed.outputs.outcome || after.persona_returning_lapsed.status }}` | ${{ after.persona_returning_lapsed.outputs.finding || 'The job did not finish.' }} | ${{ after.persona_returning_lapsed.outputs.session_link || 'none' }} · ${{ after.persona_returning_lapsed.outputs.artifact_link || 'none' }} |
-        | power-user | `${{ after.persona_power_user.outputs.outcome || after.persona_power_user.status }}` | ${{ after.persona_power_user.outputs.finding || 'The job did not finish.' }} | ${{ after.persona_power_user.outputs.session_link || 'none' }} · ${{ after.persona_power_user.outputs.artifact_link || 'none' }} |
-        | low-vision | `${{ after.persona_low_vision.outputs.outcome || after.persona_low_vision.status }}` | ${{ after.persona_low_vision.outputs.finding || 'The job did not finish.' }} | ${{ after.persona_low_vision.outputs.session_link || 'none' }} · ${{ after.persona_low_vision.outputs.artifact_link || 'none' }} |
+        | Persona | Result | Agent run |
+        |---|---|---|
+        | first-timer | `${{ after.persona_first_timer.status }}` | `${{ after.persona_first_timer.outputs.agent_run_id || 'none' }}` |
+        | skeptic | `${{ after.persona_skeptic.status }}` | `${{ after.persona_skeptic.outputs.agent_run_id || 'none' }}` |
+        | returning-lapsed | `${{ after.persona_returning_lapsed.status }}` | `${{ after.persona_returning_lapsed.outputs.agent_run_id || 'none' }}` |
+        | power-user | `${{ after.persona_power_user.status }}` | `${{ after.persona_power_user.outputs.agent_run_id || 'none' }}` |
+        | low-vision | `${{ after.persona_low_vision.status }}` | `${{ after.persona_low_vision.outputs.agent_run_id || 'none' }}` |
 
-        The session has the screen recording. The artifact has the full report, screenshots and agent log.
+        Each persona's job in this run ends with the agent's report: its outcome, its main finding and its simulator session, which has the screen recording.
