@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-: "${PERSONA:?}" "${TASK:?}" "${BUILD_ID:?}" "${MAX_MINUTES:?}"
+: "${PERSONA:?}" "${TASK:?}" "${BUILD_ID:?}" "${MAX_MINUTES:?}" "${RUN_URL:?}"
 : "${APP_ID:?The build or repack job gave no app_identifier.}"
 : "${CLAUDE_CODE_OAUTH_TOKEN:?Add CLAUDE_CODE_OAUTH_TOKEN to the EAS preview environment as a secret.}"
 
@@ -14,10 +14,13 @@ mkdir -p agent-output/screens
 
 node .eas/persona/render.mjs "$PERSONA" "$TASK" > "$PROMPT"
 
-$EAS simulator:start --platform ios --type agent-device --non-interactive \
+session=$($EAS simulator:start --platform ios --type agent-device --non-interactive \
   --build-id "$BUILD_ID" --name "Persona $PERSONA, task $TASK" --tag persona-swarm \
-  --max-duration-minutes "$MAX_MINUTES" --max-idle-time-minutes 10 --json > /dev/null
+  --max-duration-minutes "$MAX_MINUTES" --max-idle-time-minutes 10 --json)
 trap '$EAS simulator:stop --non-interactive > /dev/null 2>&1 || true' EXIT
+session_url=$(echo "$session" | node -p 'JSON.parse(require("fs").readFileSync(0)).deviceRunSessionUrl')
+set-output session_link "[Session and recording]($session_url)"
+set-output artifact_link "[persona-$PERSONA]($RUN_URL)"
 $DEVICE open "$APP_ID" --platform ios > /dev/null
 
 cat >> "$PROMPT" << EOF
@@ -63,3 +66,4 @@ if [ $(( $(grep -c '^```' "$REPORT") % 2 )) = 1 ]; then
 fi
 cat "$REPORT"
 set-output report "$(cat "$REPORT")"
+set-output outcome "$(sed -n 's/^outcome: *//p' "$REPORT" | head -n 1)"

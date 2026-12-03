@@ -24,6 +24,12 @@ on:
     outputs:
       report:
         value: ${{ jobs.drive.outputs.report }}
+      outcome:
+        value: ${{ jobs.drive.outputs.outcome }}
+      session_link:
+        value: ${{ jobs.drive.outputs.session_link }}
+      artifact_link:
+        value: ${{ jobs.drive.outputs.artifact_link }}
 
 jobs:
   drive:
@@ -39,8 +45,12 @@ jobs:
       APP_ID: ${{ inputs.app_id }}
       GIT_COMMIT: ${{ inputs.commit }}
       MAX_MINUTES: ${{ inputs.max_minutes }}
+      RUN_URL: ${{ workflow.url }}
     outputs:
       report: ${{ steps.drive.outputs.report }}
+      outcome: ${{ steps.drive.outputs.outcome }}
+      session_link: ${{ steps.drive.outputs.session_link }}
+      artifact_link: ${{ steps.drive.outputs.artifact_link }}
     steps:
       - uses: eas/checkout
       - uses: eas/install_node_modules
