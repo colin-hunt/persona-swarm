@@ -7,10 +7,12 @@ recovered, and whether it reached the goal.
 
 You need:
 
-- An Expo app with an EAS project. If `app.json` has no
-  `extra.eas.projectId`, run `npx eas-cli@latest init`.
-- An Expo account with Expo Simulators access (a paid plan). Check it with
-  `npx eas-cli@latest simulator:availability`.
+- An Expo account with Expo Simulators access (a paid plan), and the
+  Developer role or higher on it. Sign in with `npx eas-cli@latest login`.
+- An Expo app with an EAS project on that account. If `app.json` has no
+  `extra.eas.projectId`, run `npx eas-cli@latest init` and choose that account.
+  Then `npx eas-cli@latest simulator:availability` says it is enabled.
+- Read access to https://github.com/colin-hunt/persona-swarm.
 - A Claude subscription (Pro, Max, Team or Enterprise) and Claude Code on your
   computer, for `claude setup-token`.
 
@@ -19,13 +21,14 @@ Run every command below from your app's folder (the one with `app.json`).
 ## 1. Copy the files into your app
 
 ```sh
-git clone --depth 1 https://github.com/colin-hunt/persona-swarm.git /tmp/persona-swarm
+SRC=$(mktemp -d)
+git clone --depth 1 https://github.com/colin-hunt/persona-swarm.git "$SRC"
 mkdir -p .eas/workflows
-cp -R /tmp/persona-swarm/.eas/persona .eas/
-cp /tmp/persona-swarm/.eas/workflows/persona-swarm.yml /tmp/persona-swarm/.eas/workflows/persona-run.yml .eas/workflows/
-cp -R /tmp/persona-swarm/personas /tmp/persona-swarm/tasks .
+cp -R "$SRC/.eas/persona" .eas/
+cp "$SRC/.eas/workflows/persona-swarm.yml" "$SRC/.eas/workflows/persona-run.yml" .eas/workflows/
+cp -R "$SRC/personas" "$SRC/tasks" .
 printf '\n.env.eas-simulator\nagent-output/\n' >> .gitignore
-rm -rf /tmp/persona-swarm
+rm -rf "$SRC"
 ```
 
 Keep these paths: the workflows refer to them.
@@ -63,7 +66,8 @@ The sample files describe a checklist app. Replace them:
   is on screen when it is done. [tasks/_SCHEMA.md](tasks/_SCHEMA.md) has the keys.
 - Delete `tasks/finish-an-item.yaml`, or rewrite it as a second task.
 - In `personas/*.yaml`, delete any line that claims something about the app
-  that is not true for yours.
+  that is not true for yours. Write an emptied list as `[]`, for example
+  `knows: []`. [personas/_SCHEMA.md](personas/_SCHEMA.md) has the keys.
 
 For a new `create-expo-app` app, this `tasks/main.yaml` works:
 

@@ -32,11 +32,11 @@ A signed-in task needs a test account, set as two variables in the EAS
 `preview` environment:
 
 ```sh
-npx eas-cli@latest env:create --environment preview --name PERSONA_TEST_USERNAME --value "<username>" --visibility sensitive
-npx eas-cli@latest env:create --environment preview --name PERSONA_TEST_PASSWORD --value "<password>" --visibility secret
+npx eas-cli@latest env:set --environment preview --name PERSONA_TEST_USERNAME --type string --value "<username>" --visibility sensitive
+npx eas-cli@latest env:set --environment preview --name PERSONA_TEST_PASSWORD --type string --visibility secret
 ```
 
-The password is in the agent's prompt, so it can appear in the job's log for
+The second command asks for the password. The password is in the agent's prompt, so it can appear in the job's log for
 anyone with access to the project. Use an account that only exists for these
 tests, with data you can lose. Every run shares it, so a task that changes
 data (such as deleting a list) changes it for the next run.
