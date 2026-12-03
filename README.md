@@ -31,45 +31,10 @@ personas run at once.
 
 ## Set up an Expo app
 
-[SETUP.md](SETUP.md) is the full procedure. In short:
-
-1. The app needs an EAS project on an account with Expo Simulators access
-   (`eas simulator:availability`), and two secrets in its EAS `preview`
-   environment: `CLAUDE_CODE_OAUTH_TOKEN` from `claude setup-token` (runs use
-   your Claude subscription), and `EXPO_TOKEN`, a robot user's token with the
-   Developer role. Each persona's agent can read the `preview` environment, so
-   keep no other secrets there.
-2. Add an iOS simulator build profile to `eas.json`:
-
-   ```json
-   {
-     "build": {
-       "preview-simulator": {
-         "environment": "preview",
-         "ios": { "simulator": true }
-       }
-     }
-   }
-   ```
-
-   Put any variables the app needs to build or run in the EAS `preview`
-   environment, and keep app config inputs the same for the fingerprint, build
-   and repack so they resolve the same app variant.
-3. Copy [`.eas/persona/`](.eas/persona/), `persona-swarm.yml` and
-   `persona-run.yml` from [`.eas/workflows/`](.eas/workflows/),
-   [`personas/`](personas/) and [`tasks/`](tasks/) into the app, keeping their
-   paths. Add `.env.eas-simulator` and `agent-output/` to `.gitignore`.
-4. Write the app's purpose and vocabulary in `personas/_app.yaml` and its main
-   task in `tasks/main.yaml`. Blind personas get no briefing, briefed personas
-   get the purpose, and expert personas get the purpose and vocabulary. `notes`
-   never reach the agent.
-5. Start a run from the app root:
-
-   ```sh
-   npx eas-cli@latest workflow:run .eas/workflows/persona-swarm.yml -F max_minutes=15 --wait
-   ```
-
-Monorepos are not tested yet.
+Follow [SETUP.md](SETUP.md): copy the files into your app, add an iOS
+simulator build profile, describe your app, and add `CLAUDE_CODE_OAUTH_TOKEN`
+from `claude setup-token` to the EAS `preview` environment. Monorepos are not
+tested yet.
 
 ## Add a task
 
@@ -103,6 +68,3 @@ each with a 15-minute cap. Minutes are active simulator time.
 | returning-lapsed | 1.13 | `goal-achieved-with-friction` |
 | power-user | 0.96 | `goal-achieved` |
 | low-vision | 0.94 | `abandoned` |
-
-`persona-run-agent-job.yml` is the same run as an EAS agent job, for when
-agent jobs are generally available. Nothing calls it.

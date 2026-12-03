@@ -4,7 +4,6 @@ set -euo pipefail
 : "${PERSONA:?}" "${TASK:?}" "${BUILD_ID:?}" "${MAX_MINUTES:?}"
 : "${APP_ID:?The build or repack job gave no app_identifier.}"
 : "${CLAUDE_CODE_OAUTH_TOKEN:?Add CLAUDE_CODE_OAUTH_TOKEN to the EAS preview environment as a secret.}"
-: "${EXPO_TOKEN:?Add EXPO_TOKEN to the EAS preview environment as a secret.}"
 
 EAS='npx --yes eas-cli@latest'
 DEVICE="$EAS simulator:exec npx --yes agent-device@latest"
