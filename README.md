@@ -12,7 +12,7 @@ how it recovered, and whether it reached the goal.
 
 1. EAS fingerprints the app and looks for a matching `preview-simulator` build.
    It repacks that build with the current JavaScript, or builds a new one.
-2. Each persona job runs `.eas/persona/drive.sh`: it renders the persona's
+2. Each persona job runs `.eas/persona/drive.mjs`: it builds the persona's
    prompt, starts its own simulator session, and runs Claude Code headless to
    drive the app through [agent-device](https://docs.expo.dev/agents/agent-device/).
 3. The **Personas** doc on the run page lists each persona's outcome, its

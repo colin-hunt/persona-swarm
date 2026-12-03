@@ -55,7 +55,7 @@ jobs:
       - uses: eas/checkout
       - uses: eas/install_node_modules
       - id: drive
-        run: bash .eas/persona/drive.sh
+        run: node .eas/persona/drive.mjs
       - uses: eas/upload_artifact
         if: ${{ always() }}
         with:
