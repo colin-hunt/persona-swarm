@@ -15,9 +15,10 @@ how it recovered, and whether it reached the goal.
 2. Each persona job runs `.eas/persona/drive.sh`: it renders the persona's
    prompt, starts its own simulator session, and runs Claude Code headless to
    drive the app through [agent-device](https://docs.expo.dev/agents/agent-device/).
-3. The **Personas** doc on the run page lists each persona's outcome, a link
-   to its simulator session (with the screen recording), a link to its run,
-   whose artifact holds its screenshots and agent log, and its full report.
+3. The **Personas** doc on the run page lists each persona's outcome, its
+   most important finding in one sentence, a link to its simulator session
+   (with the screen recording), and a link to its run, whose artifact holds
+   the full report, screenshots and agent log.
 
 ## What a run costs
 
@@ -54,8 +55,8 @@ tested yet.
    Describe the person, not a task.
 2. In `.eas/workflows/persona-swarm.yml`, copy a persona job, give it a new job
    ID and set `with.persona` to the file's id.
-3. In the same file, add the job ID to `summary.after`, and a table row and a
-   report section for it in the **Personas** doc.
+3. In the same file, add the job ID to `summary.after`, and a table row for
+   it in the **Personas** doc.
 
 ## Sample results
 

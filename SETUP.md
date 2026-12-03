@@ -109,8 +109,8 @@ at `max_minutes=10` use at most 50 simulator minutes. To run another task, add
 
 ## 6. Read the results
 
-On the run page, open **Personas**: it shows each persona's report. Each
-`Persona <name>` job has that persona's screenshots and agent log in its
-artifacts.
+On the run page, open **Personas**: it shows each persona's outcome and
+main finding. Each persona's artifact has its full report, screenshots and
+agent log.
 
 To add a persona or a task, see the [README](README.md).

@@ -20,9 +20,9 @@ session=$($EAS simulator:start --platform ios --type agent-device --non-interact
 trap '$EAS simulator:stop --non-interactive > /dev/null 2>&1 || true' EXIT
 session_url=$(echo "$session" | node -p 'JSON.parse(require("fs").readFileSync(0)).deviceRunSessionUrl ?? ""' || true)
 if [ -n "$session_url" ]; then
-  set-output session_link "[Session and recording]($session_url)"
+  set-output session_link "[Session]($session_url)"
 fi
-set-output artifact_link "[persona-$PERSONA]($RUN_URL)"
+set-output artifact_link "[Artifact]($RUN_URL)"
 $DEVICE open "$APP_ID" --platform ios > /dev/null
 
 cat >> "$PROMPT" << EOF
@@ -49,6 +49,7 @@ is the run's result.
 EOF
 
 status=0
+reason="The report has no finding line."
 env -u EXPO_TOKEN timeout -k 30s "$((MAX_MINUTES * 60 - 30))s" \
   npx --yes @anthropic-ai/claude-code@latest -p "Do the task that standard input describes." \
   --allowedTools "Read,Edit(./agent-output/**),Bash(date),Bash(date *),Bash($DEVICE *)" \
@@ -67,7 +68,8 @@ if [ $(( $(grep -c '^```' "$REPORT") % 2 )) = 1 ]; then
   echo '```' >> "$REPORT"
 fi
 cat "$REPORT"
-set-output report "$(cat "$REPORT")"
+finding=$(awk '/^finding:/ { sub(/^finding:[ \t]*/, ""); gsub(/^"|"$/, ""); gsub(/\|/, "\\|"); print; exit }' "$REPORT")
+set-output finding "${finding:-$reason}"
 outcome=$(awk '/^outcome:/ { print $2; exit }' "$REPORT")
 case "$outcome" in
   goal-achieved | goal-achieved-with-friction | abandoned | wall) ;;

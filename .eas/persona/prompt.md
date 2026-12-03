@@ -85,13 +85,16 @@ write only the header line and one sentence, then the record.
 ````
 
 Then the record, in a `yaml` block with exactly these keys, so runs can be
-compared:
+compared. `finding` is one sentence of at most 20 words: the most important
+thing this person hit, or what they did if nothing got in the way. It is the
+only line from the report that the run page shows.
 
 ```yaml
 persona_report: 1
 persona: <persona>
 task: <task>
 outcome: <outcome>
+finding: "<one sentence>"
 commit: <commit>
 build_id: <build>
 actions: 7

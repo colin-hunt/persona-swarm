@@ -22,8 +22,8 @@ on:
         type: string
         default: '40'
     outputs:
-      report:
-        value: ${{ jobs.drive.outputs.report }}
+      finding:
+        value: ${{ jobs.drive.outputs.finding }}
       outcome:
         value: ${{ jobs.drive.outputs.outcome }}
       session_link:
@@ -47,7 +47,7 @@ jobs:
       MAX_MINUTES: ${{ inputs.max_minutes }}
       RUN_URL: ${{ workflow.url }}
     outputs:
-      report: ${{ steps.drive.outputs.report }}
+      finding: ${{ steps.drive.outputs.finding }}
       outcome: ${{ steps.drive.outputs.outcome }}
       session_link: ${{ steps.drive.outputs.session_link }}
       artifact_link: ${{ steps.drive.outputs.artifact_link }}
