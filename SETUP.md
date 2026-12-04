@@ -9,7 +9,8 @@ You need:
 
 - An Expo account with Expo Simulators access (a paid plan), and the
   Developer role or higher on it. Sign in with `npx eas-cli@latest login`.
-- An Expo app with an EAS project on that account. If `app.json` has no
+- An Expo app with its dependencies installed (for example `npm install`)
+  and an EAS project on that account. If `app.json` has no
   `extra.eas.projectId`, run `npx eas-cli@latest init` and choose that account.
   Then `npx eas-cli@latest simulator:availability` says it is enabled.
 - Read access to https://github.com/colin-hunt/persona-swarm.
