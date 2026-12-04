@@ -56,28 +56,25 @@ under `expo.ios`.
 If your app needs environment variables to build or run, put them in the EAS
 `preview` environment.
 
-## 3. Describe your app and its main task
+## 3. Write the app description and the main task
 
-The sample files describe a checklist app. Replace them:
+Agent: write these files yourself, from the app's code and its screens. Ask
+the human only what you cannot find out, such as which flow matters most to
+them. The run stops with an error if either file is missing.
 
-- `personas/_app.yaml`: one sentence on what the app is for, and a few lines
-  that name what is on screen. Some personas are told this; others start blind.
-- `tasks/main.yaml`: the first thing a new user does, in their words, and what
-  is on screen when it is done. [tasks/_SCHEMA.md](tasks/_SCHEMA.md) has the keys.
-- Delete `tasks/finish-an-item.yaml`, or rewrite it as a second task.
-- In `personas/*.yaml`, delete any line that claims something about the app
-  that is not true for yours. Write an emptied list as `[]`, for example
-  `knows: []`. [personas/_SCHEMA.md](personas/_SCHEMA.md) has the keys.
-
-For a new `create-expo-app` app, this `tasks/main.yaml` works:
-
-```yaml
-label: Explore the app
-start: fresh
-goal: "Find out what this app does and try each part of it once"
-done_when: >-
-  Every tab has been opened at least once.
-```
+1. Read the app: its screens and routes, tab and button labels, onboarding,
+   sign-in, and what a new user sees first.
+2. Write `personas/_app.yaml`: what the app is for, and the names of its main
+   features, in the words on screen. The [persona schema](personas/_SCHEMA.md#_appyaml)
+   has the keys and an example.
+3. Write `tasks/main.yaml`: the first thing a new user of this app does, in
+   their words, and what is on screen when it is done. The
+   [task schema](tasks/_SCHEMA.md) has the keys and an example. Add more tasks
+   only if the human asks.
+4. Read each `personas/*.yaml`. Delete any line that is false for this app,
+   such as a refusal of a step the app does not have. Write an emptied list as
+   `[]`. Do not add app facts to personas.
+5. Show the human both files, so they can correct them.
 
 ## 4. Give the runs your Claude subscription
 

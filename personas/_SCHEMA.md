@@ -28,6 +28,28 @@ so the same person can run every test.
 | `device_context` | list | Optional. Conditions to hold during the run, such as "one-handed". |
 | `notes` | string | Optional. Why this persona exists, for the person choosing which to run. Never sent to the agent. |
 
+## _app.yaml
+
+`_app.yaml` describes your app. Each app writes its own from its code and
+screens; the run stops if it is missing.
+
+| Key | Type | What it controls |
+| --- | --- | --- |
+| `purpose` | string | One sentence on what the app is for, as a user would say it. |
+| `vocabulary` | string | A short list of the main features, in the words on screen. |
+
+For example, for a meal-planning app:
+
+```yaml
+purpose: >-
+  An app that plans a week of meals and makes the grocery list for them.
+
+vocabulary: |
+  - Plan shows this week's meals, one row per day.
+  - Generate fills the empty days with recipes.
+  - Groceries lists what the planned meals need.
+```
+
 ## knowledge_level
 
 `drive.mjs` selects the app briefing from `_app.yaml` by knowledge level.

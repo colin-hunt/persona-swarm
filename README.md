@@ -34,8 +34,10 @@ personas run at once; the others wait in the queue.
 ## Set up an Expo app
 
 Follow [SETUP.md](SETUP.md): copy the files into your app, add an iOS
-simulator build profile, describe your app, and add `CLAUDE_CODE_OAUTH_TOKEN`
-from `claude setup-token` to the EAS `preview` environment. Monorepos are not
+simulator build profile, have the agent write your app's description and main
+task from its code, and add `CLAUDE_CODE_OAUTH_TOKEN` from `claude setup-token`
+to the EAS `preview` environment. This repository ships no app description or
+task: a run stops at its first job until your app has its own. Monorepos are not
 tested yet.
 
 ## Add a task

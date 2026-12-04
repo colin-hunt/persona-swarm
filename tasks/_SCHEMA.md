@@ -19,6 +19,19 @@ one person across tasks.
 | `start` | `fresh` \| `signed-in` | The app's state when the drive starts (below). |
 | `notes` | string | Optional. Why this task exists. Never sent to the agent. |
 
+For example, for a meal-planning app:
+
+```yaml
+label: Plan a first week
+start: fresh
+goal: "Plan what I'll eat this week"
+done_when: >-
+  A week of meals is on screen, with a meal on at least five days.
+```
+
+Each app writes its own `tasks/main.yaml` from its code and screens; the run
+stops if the task is missing.
+
 ## start
 
 - `fresh`: a new install, as a new user sees it. Use it for sign-up,
