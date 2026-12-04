@@ -71,9 +71,9 @@ them. The run stops with an error if either file is missing.
    their words, and what is on screen when it is done. The
    [task schema](tasks/_SCHEMA.md) has the keys and an example. Add more tasks
    only if the human asks.
-4. Read each `personas/*.yaml`. Delete any line that is false for this app,
-   such as a refusal of a step the app does not have. Write an emptied list as
-   `[]`. Do not add app facts to personas.
+4. Read each `personas/*.yaml`. Delete any line that states something false
+   about this app, such as a fact in `knows` about a feature it does not have.
+   Write an emptied list as `[]`. Do not add app facts to personas.
 5. Show the human both files, so they can correct them.
 
 ## 4. Give the runs your Claude subscription
