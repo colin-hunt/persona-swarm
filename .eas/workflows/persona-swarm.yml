@@ -15,6 +15,7 @@ on:
 jobs:
   check:
     name: Check the app description and task
+    environment: preview
     env:
       TASK: ${{ inputs.task || 'main' }}
     steps:

@@ -42,8 +42,9 @@ tested yet.
 
 ## Add a task
 
-1. Add `tasks/<id>.yaml` following [the schema](tasks/_SCHEMA.md): a `goal` in
-   the user's words, a `done_when` the agent can see on screen, and `start`.
+1. Add `tasks/<id>.yaml` following [the schema](tasks/_SCHEMA.md): a `label`, a
+   `goal` in the user's words, a `done_when` the agent can see on screen, and
+   `start`.
 2. Use `start: fresh` for what a new user does, such as sign-up. Use
    `start: signed-in` for what needs an account: the agent first signs in to the
    test account in `PERSONA_TEST_USERNAME` and `PERSONA_TEST_PASSWORD` (EAS
