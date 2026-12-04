@@ -79,6 +79,15 @@ them. The run stops with an error if either file is missing.
 
 ## 4. Give the runs your Claude subscription
 
+Skip this step if the token is already set:
+
+```sh
+npx eas-cli@latest env:list --environment preview --scope project | grep CLAUDE_CODE_OAUTH_TOKEN
+npx eas-cli@latest env:list --environment preview --scope account | grep CLAUDE_CODE_OAUTH_TOKEN
+```
+
+Otherwise:
+
 ```sh
 claude setup-token
 ```
