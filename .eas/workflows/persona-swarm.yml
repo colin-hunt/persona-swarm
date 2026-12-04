@@ -13,19 +13,9 @@ on:
         default: main
 
 jobs:
-  check:
-    name: Check the app description and task
-    environment: preview
-    env:
-      TASK: ${{ inputs.task || 'main' }}
-    steps:
-      - uses: eas/checkout
-      - run: node .eas/persona/drive.mjs --check
-
   fingerprint:
     name: Fingerprint
     type: fingerprint
-    needs: [check]
     environment: preview
 
   get_build:

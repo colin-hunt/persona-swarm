@@ -31,7 +31,7 @@ so the same person can run every test.
 ## _app.yaml
 
 `_app.yaml` describes your app. Each app writes its own from its code and
-screens; the run stops if it is missing.
+screens.
 
 | Key | Type | What it controls |
 | --- | --- | --- |

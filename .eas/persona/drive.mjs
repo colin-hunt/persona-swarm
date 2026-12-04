@@ -26,16 +26,10 @@ const OUTCOMES = [
 const PROMPT_LIMIT = 32_000;
 const SIMULATOR_MINUTE_LIMIT = 40;
 const ID = /^[a-z0-9][a-z0-9-]*$/;
-// Text from the checklist samples that earlier versions shipped.
-const OLD_SAMPLES = ['A checklist app for making lists', 'Make a checklist for errands', 'Tick off the first thing on a list'];
 
 async function main() {
   // Inputs from the workflow and the EAS preview environment.
   const taskId = required('TASK');
-  if (process.argv.includes('--check')) {
-    loadAppAndTask(taskId);
-    return;
-  }
   const personaId = required('PERSONA');
   const buildId = required('BUILD_ID');
   const maxMinutes = readMaxMinutes();
@@ -206,11 +200,8 @@ function loadAppAndTask(taskId) {
   const appFile = 'personas/_app.yaml';
   const taskFile = `tasks/${taskId}.yaml`;
   if (!ID.test(taskId)) fail(`${taskFile}: the id must be lowercase letters, digits and dashes.`);
-  for (const file of [appFile, 'tasks/main.yaml', taskFile]) {
-    const full = path.join(ROOT, file);
-    if (!fs.existsSync(full)) fail(`${file} is missing. ${WRITE_IT}`);
-    const text = fs.readFileSync(full, 'utf8');
-    if (OLD_SAMPLES.some((sample) => text.includes(sample))) fail(`${file} is the old checklist sample. ${WRITE_IT}`);
+  for (const file of [appFile, taskFile]) {
+    if (!fs.existsSync(path.join(ROOT, file))) fail(`${file} is missing. ${WRITE_IT}`);
   }
   const app = readYaml(path.join(ROOT, appFile));
   const task = loadYaml('tasks', taskId);

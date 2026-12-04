@@ -29,8 +29,7 @@ done_when: >-
   A week of meals is on screen, with a meal on at least five days.
 ```
 
-Each app writes its own `tasks/main.yaml` from its code and screens; the run
-stops if the task is missing.
+Each app writes its own `tasks/main.yaml` from its code and screens.
 
 ## start
 
