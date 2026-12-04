@@ -34,14 +34,16 @@ personas run at once; the others wait in the queue.
 ## Set up an Expo app
 
 Follow [SETUP.md](SETUP.md): copy the files into your app, add an iOS
-simulator build profile, describe your app, and add `CLAUDE_CODE_OAUTH_TOKEN`
-from `claude setup-token` to the EAS `preview` environment. Monorepos are not
+simulator build profile, have the agent write your app's description and main
+task from its code, and add `CLAUDE_CODE_OAUTH_TOKEN` from `claude setup-token`
+to the EAS `preview` environment. Monorepos are not
 tested yet.
 
 ## Add a task
 
-1. Add `tasks/<id>.yaml` following [the schema](tasks/_SCHEMA.md): a `goal` in
-   the user's words, a `done_when` the agent can see on screen, and `start`.
+1. Add `tasks/<id>.yaml` following [the schema](tasks/_SCHEMA.md): a `label`, a
+   `goal` in the user's words, a `done_when` the agent can see on screen, and
+   `start`.
 2. Use `start: fresh` for what a new user does, such as sign-up. Use
    `start: signed-in` for what needs an account: the agent first signs in to the
    test account in `PERSONA_TEST_USERNAME` and `PERSONA_TEST_PASSWORD` (EAS

@@ -1,8 +1,0 @@
-label: Tick off an item on an existing list
-start: signed-in
-goal: "Tick off the first thing on a list I already have"
-done_when: >-
-  An item on a list that existed before the drive is shown as complete.
-notes: >-
-  An example of a signed-in task. It needs a test account that already has a
-  list with at least one item (see tasks/_SCHEMA.md).

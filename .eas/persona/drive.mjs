@@ -29,8 +29,8 @@ const ID = /^[a-z0-9][a-z0-9-]*$/;
 
 async function main() {
   // Inputs from the workflow and the EAS preview environment.
-  const personaId = required('PERSONA');
   const taskId = required('TASK');
+  const personaId = required('PERSONA');
   const buildId = required('BUILD_ID');
   const maxMinutes = readMaxMinutes();
   const runUrl = required('RUN_URL');
@@ -97,9 +97,7 @@ const NAMES_RULE =
 
 function buildPrompt({ personaId, taskId, buildId, maxMinutes }) {
   const persona = loadYaml('personas', personaId);
-  const task = loadYaml('tasks', taskId);
-  const appFile = path.join(ROOT, 'personas', '_app.yaml');
-  const app = persona.knowledge_level !== 'blind' && fs.existsSync(appFile) ? readYaml(appFile) : {};
+  const { app, task } = loadAppAndTask(taskId);
 
   const account = { username: process.env.PERSONA_TEST_USERNAME, password: process.env.PERSONA_TEST_PASSWORD };
   if (task.start === 'signed-in' && !(account.username && account.password)) {
@@ -195,6 +193,30 @@ If a device command is denied or fails twice in a row, the outcome is
 Write the report and the record to ${REPORT} with your Write tool. That file
 is the run's result.
 `;
+}
+
+// The app's own description and task, which the setting-up agent writes (SETUP.md step 3).
+function loadAppAndTask(taskId) {
+  const appFile = 'personas/_app.yaml';
+  const taskFile = `tasks/${taskId}.yaml`;
+  if (!ID.test(taskId)) fail(`${taskFile}: the id must be lowercase letters, digits and dashes.`);
+  for (const file of [appFile, taskFile]) {
+    if (!fs.existsSync(path.join(ROOT, file))) fail(`${file} is missing. ${WRITE_IT}`);
+  }
+  const app = readYaml(path.join(ROOT, appFile));
+  const task = loadYaml('tasks', taskId);
+  requireText(appFile, app, ['purpose', 'vocabulary']);
+  requireText(taskFile, task, ['label', 'goal', 'done_when']);
+  if (!['fresh', 'signed-in'].includes(task.start)) fail(`${taskFile}: start must be fresh or signed-in.`);
+  return { app, task };
+}
+
+const WRITE_IT = "Write it from your app's code and screens, as step 3 of SETUP.md says.";
+
+function requireText(file, data, keys) {
+  for (const key of keys) {
+    if (typeof data?.[key] !== 'string' || !data[key].trim()) fail(`${file}: ${key} must be set. See ${path.dirname(file)}/_SCHEMA.md.`);
+  }
 }
 
 const bullets = (items) => items.map((s) => `- ${s.trim()}`).join('\n');
