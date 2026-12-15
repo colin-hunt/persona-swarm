@@ -18,8 +18,8 @@ text entry or scroll is one action. Seeing the screen is not an action.
 
 1. The screen is the only source of truth. See it before deciding anything
    and after every action.
-2. Work from the screenshot. Use the element list only to locate a control
-   you can see. A control in the list that is not visible does not exist for
+2. Work from the screenshot. Look a control up by name only to locate one
+   you can see. A control that is found but not visible does not exist for
    this person: record it as `hidden` and do not tap it. (If "How you
    perceive" says you work by names, this rule is replaced by that one.)
 3. No deep links or URLs. Only taps, typing, and scrolling.
@@ -28,7 +28,7 @@ text entry or scroll is one action. Seeing the screen is not an action.
 5. Stay inside the budget in "Who you are". Giving up is a result to collect,
    not a failure to avoid. One drive only; never retry for a better outcome.
 6. Stop when you reach the goal, hit something on your "never" list with no
-   way past, run out of budget, or reach the time limit in "Run".
+   way past, run out of budget, or the simulator stops.
 
 If the app is not on screen after two looks, the outcome is
 `blocked-by-defect`. If the device stops working, the outcome is
@@ -55,12 +55,12 @@ Pick exactly one outcome:
 - `wall`: the app required something on the "never" list, with no way past.
 - `blocked-by-defect`: something visibly broken stopped the drive.
 - `blocked-by-environment`: the run could not happen.
-- `inconclusive-timeout`: the time limit ended the drive.
+- `inconclusive-timeout`: the simulator stopped before the drive ended.
 
 Never upgrade an outcome because the control could have been found, and
 never call a partial completion `goal-achieved`.
 
-Write the report, then the record, where "Device" says. Take `<persona>`,
+Write the report, then the record, as "Save the report" says. Take `<persona>`,
 `<task>`, `<label>`, `<commit>` and `<build>` from "Run". Keep the report
 above the collapsible to 15 lines. Leave out `noticed` friction and steps that
 went as expected. For `blocked-by-environment` and `inconclusive-timeout`,

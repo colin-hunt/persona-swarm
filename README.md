@@ -12,31 +12,42 @@ how it recovered, and whether it reached the goal.
 
 1. EAS fingerprints the app and looks for a matching `preview-simulator` build.
    It repacks that build with the current JavaScript, or builds a new one.
-2. Each persona job runs `.eas/persona/drive.mjs`: it builds the persona's
-   prompt, starts its own simulator session, and runs Claude Code headless to
-   drive the app through [agent-device](https://docs.expo.dev/agents/agent-device/).
-3. The **Personas** doc on the run page lists each persona's outcome, its
-   most important finding in one sentence, a link to its simulator session
-   (with the screen recording), and a link to its run, whose artifact holds
-   the full report, screenshots and agent log.
+2. One job runs `.eas/persona/build-prompt.mjs`, which builds each persona's
+   prompt from the persona, the task and `prompt.md`. An
+   [agent job](https://docs.expo.dev/preview/agent-sessions/introduction/)
+   (`type: agent`) gives it to Claude Code, which starts its own simulator
+   session and drives the app through the Expo MCP tools.
+3. At the end, the agent writes the persona's report (its outcome, its most
+   important finding and its simulator session, with the screen recording) and
+   uploads it from a short Linux sandbox as the
+   [sandbox artifact](https://docs.expo.dev/preview/agent-sessions/sandboxes-and-results/)
+   `persona-report`.
+4. A **Report for** job per persona downloads that artifact with
+   `eas/download_sandbox_artifact`, prints the report and passes the outcome,
+   finding and session link to the **Personas** doc on the run page.
 
 ## What a run costs
 
-Each persona uses one EAS job, the active minutes of one Expo Simulators
-session (it stops when the drive ends), and usage of your Claude subscription.
-`max_minutes` (1 to 40, default 40) caps each session and each agent, so five
-personas at `max_minutes=15` use at most 75 simulator minutes. The agents share
-one Claude subscription, so its rate limits apply. A run also uses the
-fingerprint and the build or repack. Your plan's concurrency decides how many
-personas run at once; the others wait in the queue.
+A run uses one short EAS job for the prompts. Each persona uses one short EAS
+job for its report, one agent job, the active minutes of one Expo Simulators
+session, a few minutes of one sandbox, and usage of the Claude subscription
+connected to your Expo account. The agent job's
+[budget](https://docs.expo.dev/preview/agent-sessions/budgets/) in
+`.eas/workflows/persona-swarm.yml` allows 15 simulator minutes, 5 sandbox
+minutes and no builds, and the agent runs for at most 25 minutes, so five
+personas use at most 75 simulator minutes. The agents share one Claude
+subscription, so its rate limits apply. Agent and sandbox minutes are free
+during the Agent Sessions beta. A run also uses the fingerprint and the build or
+repack. Your plan's concurrency decides how many personas run at once; the
+others wait in the queue.
 [Expo Simulators usage and billing](https://docs.expo.dev/eas/simulators/reference/usage-and-billing/)
 
 ## Set up an Expo app
 
-Follow [SETUP.md](SETUP.md): copy the files into your app, add an iOS
-simulator build profile, have the agent write your app's description and main
-task from its code, and add `CLAUDE_CODE_OAUTH_TOKEN` from `claude setup-token`
-to the EAS `preview` environment. Monorepos are not
+Follow [SETUP.md](SETUP.md): get Agent Sessions on your Expo account, connect
+Claude Code to it, copy the files into your app, add an iOS simulator build
+profile, and have the agent write your app's description and main task from its
+code. Monorepos are not
 tested yet.
 
 ## Add a task
@@ -55,10 +66,12 @@ tested yet.
 
 1. Add `personas/<id>.yaml` following [the schema](personas/_SCHEMA.md).
    Describe the person, not a task.
-2. In `.eas/workflows/persona-swarm.yml`, copy a persona job, give it a new job
-   ID and set `with.persona` to the file's id.
-3. In the same file, add the job ID to `summary.after`, and a table row for
-   it in the **Personas** doc.
+2. In `.eas/workflows/persona-swarm.yml`, copy one persona's two jobs (for
+   example `skeptic` and `skeptic_report`). Name them after the file's id with
+   underscores for dashes: the prompts job sets one output per file in
+   `personas/` by that name. Change every `skeptic` in the copy.
+3. In the same file, add the persona's prompt to `prompts.outputs`, both job
+   IDs to `summary.after`, and a table row to the **Personas** doc.
 
 ## Sample results
 

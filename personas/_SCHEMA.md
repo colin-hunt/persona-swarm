@@ -4,7 +4,7 @@ A persona is one YAML file in this folder. For example, `first-timer.yaml`
 runs as `first-timer`. Use lowercase letters, digits, and dashes for IDs.
 Start each ID with a letter or digit.
 
-`.eas/persona/drive.mjs` builds the persona's prompt. Each
+`.eas/persona/build-prompt.mjs` builds the persona's prompt. Each
 field should affect a decision the persona makes or how they describe it.
 Use the persona's own words for their assumptions. What the persona tries
 to do comes from a task in `tasks/` (see [tasks/_SCHEMA.md](../tasks/_SCHEMA.md)),
@@ -24,7 +24,7 @@ so the same person can run every test.
 | `patience.dead_ends` | integer | Give up after this many actions in a row with no progress. |
 | `never` | list | Things they refuse to do, as actions: "create an account". If the app requires one, the run ends as `wall`. |
 | `voice` | string | How they talk in the report's quotes. |
-| `perceives` | `screen` \| `names` | Optional, default `screen`. `names`: they find controls only by their accessibility name, and an unnamed control does not exist for them. |
+| `perceives` | `screen` \| `names` | Optional, default `screen`. `names`: they find controls only by their accessibility name, and an unnamed control does not exist for them. The Expo MCP tools cannot list a screen's elements, so the agent checks the names this person would expect, one at a time. |
 | `device_context` | list | Optional. Conditions to hold during the run, such as "one-handed". |
 | `notes` | string | Optional. Why this persona exists, for the person choosing which to run. Never sent to the agent. |
 
@@ -52,7 +52,7 @@ vocabulary: |
 
 ## knowledge_level
 
-`drive.mjs` selects the app briefing from `_app.yaml` by knowledge level.
+`build-prompt.mjs` selects the app briefing from `_app.yaml` by knowledge level.
 
 | Level | The agent is told |
 | --- | --- |
@@ -62,7 +62,7 @@ vocabulary: |
 
 Briefed and expert personas also receive any prior experience listed in
 `knows`. Keep `knows` empty for blind personas and keep app facts out of their
-other fields. `drive.mjs` omits `notes` at every level.
+other fields. `build-prompt.mjs` omits `notes` at every level.
 
 ## tech_literacy
 
