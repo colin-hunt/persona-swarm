@@ -85,7 +85,7 @@ the project; no token goes into the project or its environment variables.
 A person with the Owner or Admin role opens
 `https://expo.dev/accounts/<account>/settings/connections` and looks at
 Claude Code. Skip this step if it is connected, even if it is marked invalid:
-the connection's access token lasts only a few hours, so an unused connection
+the connection's access token lasts about 8 hours, so an unused connection
 shows as invalid, and the next agent job renews it. If Claude Code is not
 connected, connect it and sign in to Claude when it asks. An agent cannot do
 this step. Step 6 says what to do if the connection really is broken.
