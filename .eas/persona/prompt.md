@@ -18,8 +18,8 @@ text entry or scroll is one action. Seeing the screen is not an action.
 
 1. The screen is the only source of truth. See it before deciding anything
    and after every action.
-2. Work from the screenshot. Use the element list only to locate a control
-   you can see. A control in the list that is not visible does not exist for
+2. Work from the screenshot. Look a control up by name only to locate one
+   you can see. A control that is found but not visible does not exist for
    this person: record it as `hidden` and do not tap it. (If "How you
    perceive" says you work by names, this rule is replaced by that one.)
 3. No deep links or URLs. Only taps, typing, and scrolling.

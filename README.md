@@ -12,8 +12,8 @@ how it recovered, and whether it reached the goal.
 
 1. EAS fingerprints the app and looks for a matching `preview-simulator` build.
    It repacks that build with the current JavaScript, or builds a new one.
-2. For each persona, `.eas/persona/build-prompt.mjs` builds the prompt from
-   the persona, the task and `prompt.md`. An
+2. One job runs `.eas/persona/build-prompt.mjs`, which builds each persona's
+   prompt from the persona, the task and `prompt.md`. An
    [agent job](https://docs.expo.dev/preview/agent-sessions/introduction/)
    (`type: agent`) gives it to Claude Code, which starts its own simulator
    session and drives the app through the Expo MCP tools.
@@ -28,17 +28,18 @@ how it recovered, and whether it reached the goal.
 
 ## What a run costs
 
-Each persona uses two short EAS jobs (its prompt and its report), one agent
-job, the active minutes of one Expo Simulators session, a few minutes of one
-sandbox, and usage of the Claude subscription
+A run uses one short EAS job for the prompts. Each persona uses one short EAS
+job for its report, one agent job, the active minutes of one Expo Simulators
+session, a few minutes of one sandbox, and usage of the Claude subscription
 connected to your Expo account. The agent job's
 [budget](https://docs.expo.dev/preview/agent-sessions/budgets/) in
-`.eas/workflows/persona-run.yml` allows 15 simulator minutes, 5 sandbox
+`.eas/workflows/persona-swarm.yml` allows 15 simulator minutes, 5 sandbox
 minutes and no builds, and the agent runs for at most 25 minutes, so five
-personas use at most 75 simulator minutes. The agents share one Claude subscription, so its
-rate limits apply. Agent and sandbox minutes are free during the Agent Sessions beta. A run also uses the
-fingerprint and the build or repack. Your plan's concurrency decides how many
-personas run at once; the others wait in the queue.
+personas use at most 75 simulator minutes. The agents share one Claude
+subscription, so its rate limits apply. Agent and sandbox minutes are free
+during the Agent Sessions beta. A run also uses the fingerprint and the build or
+repack. Your plan's concurrency decides how many personas run at once; the
+others wait in the queue.
 [Expo Simulators usage and billing](https://docs.expo.dev/eas/simulators/reference/usage-and-billing/)
 
 ## Set up an Expo app
@@ -65,10 +66,12 @@ tested yet.
 
 1. Add `personas/<id>.yaml` following [the schema](personas/_SCHEMA.md).
    Describe the person, not a task.
-2. In `.eas/workflows/persona-swarm.yml`, copy a persona job, give it a new job
-   ID and set `with.persona` to the file's id.
-3. In the same file, add the job ID to `summary.after`, and a table row for
-   it in the **Personas** doc.
+2. In `.eas/workflows/persona-swarm.yml`, copy one persona's two jobs (for
+   example `skeptic` and `skeptic_report`). Name them after the file's id with
+   underscores for dashes: the prompts job sets one output per file in
+   `personas/` by that name. Change every `skeptic` in the copy.
+3. In the same file, add the persona's prompt to `prompts.outputs`, both job
+   IDs to `summary.after`, and a table row to the **Personas** doc.
 
 ## Sample results
 

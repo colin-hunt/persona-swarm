@@ -48,55 +48,193 @@ jobs:
       profile: preview-simulator
       message: 'persona swarm'
 
-  persona_first_timer:
-    uses: ./.eas/workflows/persona-run.yml
+  prompts:
+    name: Prompts
     after: [repack, build]
     if: ${{ after.repack.status == 'success' || after.build.status == 'success' }}
-    with:
-      persona: first-timer
-      build_id: ${{ after.repack.outputs.build_id || after.build.outputs.build_id }}
-      commit: ${{ after.repack.outputs.git_commit_hash || after.build.outputs.git_commit_hash || github.sha }}
-      task: ${{ inputs.task || 'main' }}
+    environment: preview
+    env:
+      TASK: ${{ inputs.task || 'main' }}
+      BUILD_ID: ${{ after.repack.outputs.build_id || after.build.outputs.build_id }}
+      GIT_COMMIT: ${{ after.repack.outputs.git_commit_hash || after.build.outputs.git_commit_hash || github.sha }}
+    outputs:
+      first_timer: ${{ steps.prompts.outputs.first_timer }}
+      skeptic: ${{ steps.prompts.outputs.skeptic }}
+      returning_lapsed: ${{ steps.prompts.outputs.returning_lapsed }}
+      power_user: ${{ steps.prompts.outputs.power_user }}
+      low_vision: ${{ steps.prompts.outputs.low_vision }}
+    steps:
+      - uses: eas/checkout
+      - id: prompts
+        run: node .eas/persona/build-prompt.mjs
 
-  persona_skeptic:
-    uses: ./.eas/workflows/persona-run.yml
-    after: [repack, build]
-    if: ${{ after.repack.status == 'success' || after.build.status == 'success' }}
-    with:
-      persona: skeptic
-      build_id: ${{ after.repack.outputs.build_id || after.build.outputs.build_id }}
-      commit: ${{ after.repack.outputs.git_commit_hash || after.build.outputs.git_commit_hash || github.sha }}
-      task: ${{ inputs.task || 'main' }}
+  # Each persona: an agent job that drives the app and uploads its report as the
+  # sandbox artifact persona-report, then a job that reads that report.
 
-  persona_returning_lapsed:
-    uses: ./.eas/workflows/persona-run.yml
-    after: [repack, build]
-    if: ${{ after.repack.status == 'success' || after.build.status == 'success' }}
-    with:
-      persona: returning-lapsed
-      build_id: ${{ after.repack.outputs.build_id || after.build.outputs.build_id }}
-      commit: ${{ after.repack.outputs.git_commit_hash || after.build.outputs.git_commit_hash || github.sha }}
-      task: ${{ inputs.task || 'main' }}
+  first_timer:
+    name: Persona first-timer
+    type: agent
+    needs: [prompts]
+    params:
+      agent_kind: claude-code
+      max_duration_minutes: 25
+      limits:
+        builds: 0
+        simulator_minutes: 15
+        sandbox_minutes: 5
+        concurrent_sandboxes: 1
+      prompt: ${{ needs.prompts.outputs.first_timer }}
 
-  persona_power_user:
-    uses: ./.eas/workflows/persona-run.yml
-    after: [repack, build]
-    if: ${{ after.repack.status == 'success' || after.build.status == 'success' }}
-    with:
-      persona: power-user
-      build_id: ${{ after.repack.outputs.build_id || after.build.outputs.build_id }}
-      commit: ${{ after.repack.outputs.git_commit_hash || after.build.outputs.git_commit_hash || github.sha }}
-      task: ${{ inputs.task || 'main' }}
+  first_timer_report:
+    name: Report for first-timer
+    after: [first_timer]
+    outputs:
+      outcome: ${{ steps.read.outputs.outcome }}
+      finding: ${{ steps.read.outputs.finding }}
+      session_link: ${{ steps.read.outputs.session_link }}
+    steps:
+      - uses: eas/checkout
+      - uses: eas/download_sandbox_artifact
+        id: download
+        if: ${{ after.first_timer.outputs.agent_run_id }}
+        with:
+          agent_run_id: ${{ after.first_timer.outputs.agent_run_id }}
+          name: persona-report
+      - id: read
+        if: ${{ always() }}
+        run: node .eas/persona/read-report.mjs "${{ steps.download.outputs.artifact_path }}"
 
-  persona_low_vision:
-    uses: ./.eas/workflows/persona-run.yml
-    after: [repack, build]
-    if: ${{ after.repack.status == 'success' || after.build.status == 'success' }}
-    with:
-      persona: low-vision
-      build_id: ${{ after.repack.outputs.build_id || after.build.outputs.build_id }}
-      commit: ${{ after.repack.outputs.git_commit_hash || after.build.outputs.git_commit_hash || github.sha }}
-      task: ${{ inputs.task || 'main' }}
+  skeptic:
+    name: Persona skeptic
+    type: agent
+    needs: [prompts]
+    params:
+      agent_kind: claude-code
+      max_duration_minutes: 25
+      limits:
+        builds: 0
+        simulator_minutes: 15
+        sandbox_minutes: 5
+        concurrent_sandboxes: 1
+      prompt: ${{ needs.prompts.outputs.skeptic }}
+
+  skeptic_report:
+    name: Report for skeptic
+    after: [skeptic]
+    outputs:
+      outcome: ${{ steps.read.outputs.outcome }}
+      finding: ${{ steps.read.outputs.finding }}
+      session_link: ${{ steps.read.outputs.session_link }}
+    steps:
+      - uses: eas/checkout
+      - uses: eas/download_sandbox_artifact
+        id: download
+        if: ${{ after.skeptic.outputs.agent_run_id }}
+        with:
+          agent_run_id: ${{ after.skeptic.outputs.agent_run_id }}
+          name: persona-report
+      - id: read
+        if: ${{ always() }}
+        run: node .eas/persona/read-report.mjs "${{ steps.download.outputs.artifact_path }}"
+
+  returning_lapsed:
+    name: Persona returning-lapsed
+    type: agent
+    needs: [prompts]
+    params:
+      agent_kind: claude-code
+      max_duration_minutes: 25
+      limits:
+        builds: 0
+        simulator_minutes: 15
+        sandbox_minutes: 5
+        concurrent_sandboxes: 1
+      prompt: ${{ needs.prompts.outputs.returning_lapsed }}
+
+  returning_lapsed_report:
+    name: Report for returning-lapsed
+    after: [returning_lapsed]
+    outputs:
+      outcome: ${{ steps.read.outputs.outcome }}
+      finding: ${{ steps.read.outputs.finding }}
+      session_link: ${{ steps.read.outputs.session_link }}
+    steps:
+      - uses: eas/checkout
+      - uses: eas/download_sandbox_artifact
+        id: download
+        if: ${{ after.returning_lapsed.outputs.agent_run_id }}
+        with:
+          agent_run_id: ${{ after.returning_lapsed.outputs.agent_run_id }}
+          name: persona-report
+      - id: read
+        if: ${{ always() }}
+        run: node .eas/persona/read-report.mjs "${{ steps.download.outputs.artifact_path }}"
+
+  power_user:
+    name: Persona power-user
+    type: agent
+    needs: [prompts]
+    params:
+      agent_kind: claude-code
+      max_duration_minutes: 25
+      limits:
+        builds: 0
+        simulator_minutes: 15
+        sandbox_minutes: 5
+        concurrent_sandboxes: 1
+      prompt: ${{ needs.prompts.outputs.power_user }}
+
+  power_user_report:
+    name: Report for power-user
+    after: [power_user]
+    outputs:
+      outcome: ${{ steps.read.outputs.outcome }}
+      finding: ${{ steps.read.outputs.finding }}
+      session_link: ${{ steps.read.outputs.session_link }}
+    steps:
+      - uses: eas/checkout
+      - uses: eas/download_sandbox_artifact
+        id: download
+        if: ${{ after.power_user.outputs.agent_run_id }}
+        with:
+          agent_run_id: ${{ after.power_user.outputs.agent_run_id }}
+          name: persona-report
+      - id: read
+        if: ${{ always() }}
+        run: node .eas/persona/read-report.mjs "${{ steps.download.outputs.artifact_path }}"
+
+  low_vision:
+    name: Persona low-vision
+    type: agent
+    needs: [prompts]
+    params:
+      agent_kind: claude-code
+      max_duration_minutes: 25
+      limits:
+        builds: 0
+        simulator_minutes: 15
+        sandbox_minutes: 5
+        concurrent_sandboxes: 1
+      prompt: ${{ needs.prompts.outputs.low_vision }}
+
+  low_vision_report:
+    name: Report for low-vision
+    after: [low_vision]
+    outputs:
+      outcome: ${{ steps.read.outputs.outcome }}
+      finding: ${{ steps.read.outputs.finding }}
+      session_link: ${{ steps.read.outputs.session_link }}
+    steps:
+      - uses: eas/checkout
+      - uses: eas/download_sandbox_artifact
+        id: download
+        if: ${{ after.low_vision.outputs.agent_run_id }}
+        with:
+          agent_run_id: ${{ after.low_vision.outputs.agent_run_id }}
+          name: persona-report
+      - id: read
+        if: ${{ always() }}
+        run: node .eas/persona/read-report.mjs "${{ steps.download.outputs.artifact_path }}"
 
   summary:
     name: Personas
@@ -104,11 +242,16 @@ jobs:
     after:
       - repack
       - build
-      - persona_first_timer
-      - persona_skeptic
-      - persona_returning_lapsed
-      - persona_power_user
-      - persona_low_vision
+      - first_timer
+      - first_timer_report
+      - skeptic
+      - skeptic_report
+      - returning_lapsed
+      - returning_lapsed_report
+      - power_user
+      - power_user_report
+      - low_vision
+      - low_vision_report
     params:
       md: |
         # Persona swarm
@@ -117,10 +260,10 @@ jobs:
 
         | Persona | Result | Finding | Session |
         |---|---|---|---|
-        | first-timer | `${{ after.persona_first_timer.outputs.outcome || after.persona_first_timer.status }}` | ${{ after.persona_first_timer.outputs.finding || 'The job did not finish.' }} | ${{ after.persona_first_timer.outputs.session_link || 'none' }} |
-        | skeptic | `${{ after.persona_skeptic.outputs.outcome || after.persona_skeptic.status }}` | ${{ after.persona_skeptic.outputs.finding || 'The job did not finish.' }} | ${{ after.persona_skeptic.outputs.session_link || 'none' }} |
-        | returning-lapsed | `${{ after.persona_returning_lapsed.outputs.outcome || after.persona_returning_lapsed.status }}` | ${{ after.persona_returning_lapsed.outputs.finding || 'The job did not finish.' }} | ${{ after.persona_returning_lapsed.outputs.session_link || 'none' }} |
-        | power-user | `${{ after.persona_power_user.outputs.outcome || after.persona_power_user.status }}` | ${{ after.persona_power_user.outputs.finding || 'The job did not finish.' }} | ${{ after.persona_power_user.outputs.session_link || 'none' }} |
-        | low-vision | `${{ after.persona_low_vision.outputs.outcome || after.persona_low_vision.status }}` | ${{ after.persona_low_vision.outputs.finding || 'The job did not finish.' }} | ${{ after.persona_low_vision.outputs.session_link || 'none' }} |
+        | first-timer | `${{ after.first_timer_report.outputs.outcome || after.first_timer.status }}` | ${{ after.first_timer_report.outputs.finding || 'The job did not finish.' }} | ${{ after.first_timer_report.outputs.session_link || 'none' }} |
+        | skeptic | `${{ after.skeptic_report.outputs.outcome || after.skeptic.status }}` | ${{ after.skeptic_report.outputs.finding || 'The job did not finish.' }} | ${{ after.skeptic_report.outputs.session_link || 'none' }} |
+        | returning-lapsed | `${{ after.returning_lapsed_report.outputs.outcome || after.returning_lapsed.status }}` | ${{ after.returning_lapsed_report.outputs.finding || 'The job did not finish.' }} | ${{ after.returning_lapsed_report.outputs.session_link || 'none' }} |
+        | power-user | `${{ after.power_user_report.outputs.outcome || after.power_user.status }}` | ${{ after.power_user_report.outputs.finding || 'The job did not finish.' }} | ${{ after.power_user_report.outputs.session_link || 'none' }} |
+        | low-vision | `${{ after.low_vision_report.outputs.outcome || after.low_vision.status }}` | ${{ after.low_vision_report.outputs.finding || 'The job did not finish.' }} | ${{ after.low_vision_report.outputs.session_link || 'none' }} |
 
         The session has the screen recording. Each persona's **Report for** job prints its full report.

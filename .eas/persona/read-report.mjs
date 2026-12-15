@@ -12,6 +12,7 @@ const OUTCOMES = [
   'blocked-by-environment',
   'inconclusive-timeout',
 ];
+const SESSION_URL = /^https:\/\/expo\.dev\/accounts\/[\w-]+\/projects\/[\w-]+\/simulator-sessions\/[\w-]+$/;
 
 const file = process.argv[2];
 const report = file && fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '';
@@ -23,9 +24,16 @@ if (!report.trim()) {
 }
 
 process.stdout.write(report.endsWith('\n') ? report : `${report}\n`);
-setOutput('outcome', readOutcome(report));
-setOutput('finding', tableCell(readValue(report, 'finding')) || 'The report has no finding line.');
-setOutput('session_link', sessionLink(readValue(report, 'session')));
+const record = readRecord(report);
+setOutput('outcome', readOutcome(record));
+setOutput('finding', tableCell(readValue(record, 'finding')) || 'The report has no finding line.');
+setOutput('session_link', sessionLink(readValue(report.split('\n').reverse().join('\n'), 'session')));
+
+// The yaml block that starts with `persona_report:`, which prompt.md asks for.
+function readRecord(text) {
+  const blocks = [...text.matchAll(/^```yaml\n(persona_report:[\s\S]*?)^```/gm)];
+  return blocks.at(-1)?.[1] ?? '';
+}
 
 function readValue(text, key) {
   const line = text.split('\n').find((l) => l.startsWith(`${key}:`));
@@ -38,15 +46,15 @@ function readOutcome(text) {
 }
 
 function sessionLink(value) {
-  try {
-    const url = new URL(value);
-    if (url.protocol === 'https:' && url.hostname === 'expo.dev') return `[Session](${url.href})`;
-  } catch {}
-  return 'none';
+  return SESSION_URL.test(value) ? `[Session](${value})` : 'none';
 }
 
+// Plain text in a table cell: no links, images, HTML or formatting from the agent.
 function tableCell(text) {
-  return text.replace(/[\r\n]+/g, ' ').replaceAll('|', '\\|').slice(0, 300);
+  return text
+    .replace(/[\r\n]+/g, ' ')
+    .slice(0, 300)
+    .replace(/[\\`*_[\]()<>!|#~]/g, '\\$&');
 }
 
 function setOutput(name, value) {

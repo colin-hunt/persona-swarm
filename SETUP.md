@@ -27,7 +27,7 @@ SRC=$(mktemp -d)
 git clone --depth 1 https://github.com/colin-hunt/persona-swarm.git "$SRC"
 mkdir -p .eas/workflows
 cp -R "$SRC/.eas/persona" .eas/
-cp "$SRC/.eas/workflows/persona-swarm.yml" "$SRC/.eas/workflows/persona-run.yml" .eas/workflows/
+cp "$SRC/.eas/workflows/persona-swarm.yml" .eas/workflows/
 cp -R "$SRC/personas" "$SRC/tasks" .
 rm -rf "$SRC"
 ```
@@ -98,7 +98,7 @@ It prints a link to the run on expo.dev. The first run builds the app (about
 15 minutes); later runs reuse the build while the native code is the same.
 
 Each persona may use 15 simulator minutes and 5 sandbox minutes (the agent
-job's budget in `.eas/workflows/persona-run.yml`), so a run uses at most 75
+job's budget in `.eas/workflows/persona-swarm.yml`), so a run uses at most 75
 simulator minutes. To run another
 task, add `-F task=<file name without .yaml>`.
 

@@ -11,14 +11,21 @@ const ID = /^[a-z0-9][a-z0-9-]*$/;
 const REPORT_ARTIFACT = 'persona-report';
 const HEREDOC_END = 'PERSONA_REPORT_END';
 
+// Sets one output per persona in personas/: its id with dashes as underscores.
 function main() {
-  const personaId = required('PERSONA');
   const taskId = required('TASK');
   const buildId = required('BUILD_ID');
+  const personaIds = fs
+    .readdirSync(path.join(ROOT, 'personas'))
+    .filter((file) => file.endsWith('.yaml') && !file.startsWith('_'))
+    .map((file) => file.slice(0, -'.yaml'.length));
 
-  const prompt = buildPrompt({ personaId, taskId, buildId }) + deviceSection(buildId);
-  if (prompt.length > PROMPT_LIMIT) fail(`The prompt is ${prompt.length} characters; the limit is ${PROMPT_LIMIT}.`);
-  execFileSync('set-output', ['prompt', prompt], { stdio: 'inherit' });
+  for (const personaId of personaIds) {
+    const prompt = buildPrompt({ personaId, taskId, buildId }) + deviceSection(buildId);
+    if (prompt.length > PROMPT_LIMIT) fail(`personas/${personaId}.yaml: the prompt is ${prompt.length} characters; the limit is ${PROMPT_LIMIT}.`);
+    execFileSync('set-output', [personaId.replaceAll('-', '_'), prompt], { stdio: 'inherit' });
+    console.log(`${personaId}: ${prompt.length} characters`);
+  }
 }
 
 const BEHAVIOUR = {
@@ -35,7 +42,7 @@ const BEHAVIOUR = {
 };
 
 const NAMES_RULE =
-  'You find controls only by their accessibility name. Before each tap, find the control by the name you expect in the element list. A control is usable only if its name says what it does. A control without a name does not exist for you, whatever the screenshot shows: never tap it by coordinates, and record it as `hidden`.';
+  'You find controls only by their accessibility name, as a screen reader announces it. Before each tap, decide the name you expect the control to have, and check it with `automation_find_view`. A control is usable only if a name you would expect finds it. If no name you would guess finds the control, it does not exist for you, whatever the screenshot shows: never tap it by coordinates, and record it as `hidden`.';
 
 function buildPrompt({ personaId, taskId, buildId }) {
   const persona = loadYaml('personas', personaId);
@@ -149,13 +156,15 @@ function deviceSection(buildId) {
   return `
 ## Device
 
-Use the Expo MCP tools. Start one iOS simulator with \`simulator_start\` and
-build \`${buildId}\`. Wait with \`simulator_get\` until it is \`IN_PROGRESS\`,
-and keep its session ID and \`dashboardUrl\`.
+Use the Expo MCP tools. Start one iOS simulator with \`simulator_start\`:
+platform iOS, build \`${buildId}\`, \`maxDurationMinutes\` 15. Wait with
+\`simulator_get\` until it is \`IN_PROGRESS\`, and keep its session ID and
+\`dashboardUrl\`. If it is \`STOPPED\` or \`ERRORED\` instead, the outcome is
+\`blocked-by-environment\`: go to "Save the report".
 
 - \`automation_take_screenshot\`: see the screen.
-- \`automation_find_view\`: list or find the elements on screen, with their
-  accessibility names.
+- \`automation_find_view\`: check whether a view with a given accessibility
+  name or test ID is on screen, and where. It cannot list the elements.
 - \`automation_tap\`: tap. \`automation_type\`: type into a field.
   \`automation_scroll\`: scroll.
 
@@ -171,12 +180,14 @@ The run reads your report only from the sandbox artifact named
 
 1. Write the report, then the record, then one last line
    \`session: <dashboardUrl>\` (\`session: none\` if no simulator started).
-2. Create one Linux sandbox with \`sandbox_create\`: the medium resource
-   class, \`maxDurationMinutes\` 5, no project, \`waitForReady\` true. Call
-   \`sandbox_wait\` until it is \`RUNNING\`.
+2. Create one sandbox with \`sandbox_create\`: this project's \`appId\`,
+   \`operatingSystem\` LINUX, \`resourceClass\` MEDIUM, \`maxDurationMinutes\`
+   5, \`waitForReady\` true, and no \`projectArchive\`. Call \`sandbox_wait\`
+   until it is \`RUNNING\`.
 3. Write the text to \`report.md\` with one \`sandbox_exec\` call:
    \`cat > report.md <<'${HEREDOC_END}'\`, a newline, the text, a newline,
-   and \`${HEREDOC_END}\`. Then run \`wc -c report.md\`.
+   and \`${HEREDOC_END}\`. Then run \`tail -n 3 report.md\` and check that the
+   file ends with the session line.
 4. Upload it with \`sandbox_artifact_create\`, path \`report.md\` and name
    \`${REPORT_ARTIFACT}\`. If the status is \`uploading\`, call
    \`sandbox_artifact_get\` until \`downloadUrl\` is set.

@@ -24,7 +24,7 @@ so the same person can run every test.
 | `patience.dead_ends` | integer | Give up after this many actions in a row with no progress. |
 | `never` | list | Things they refuse to do, as actions: "create an account". If the app requires one, the run ends as `wall`. |
 | `voice` | string | How they talk in the report's quotes. |
-| `perceives` | `screen` \| `names` | Optional, default `screen`. `names`: they find controls only by their accessibility name, and an unnamed control does not exist for them. |
+| `perceives` | `screen` \| `names` | Optional, default `screen`. `names`: they find controls only by their accessibility name, and an unnamed control does not exist for them. The Expo MCP tools cannot list a screen's elements, so the agent checks the names this person would expect, one at a time. |
 | `device_context` | list | Optional. Conditions to hold during the run, such as "one-handed". |
 | `notes` | string | Optional. Why this persona exists, for the person choosing which to run. Never sent to the agent. |
 
