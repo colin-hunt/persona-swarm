@@ -8,6 +8,8 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const PROMPT_LIMIT = 32_768;
 const ID = /^[a-z0-9][a-z0-9-]*$/;
+const REPORT_ARTIFACT = 'persona-report';
+const HEREDOC_END = 'PERSONA_REPORT_END';
 
 function main() {
   const personaId = required('PERSONA');
@@ -149,7 +151,7 @@ function deviceSection(buildId) {
 
 Use the Expo MCP tools. Start one iOS simulator with \`simulator_start\` and
 build \`${buildId}\`. Wait with \`simulator_get\` until it is \`IN_PROGRESS\`,
-and keep its session ID and URL.
+and keep its session ID and \`dashboardUrl\`.
 
 - \`automation_take_screenshot\`: see the screen.
 - \`automation_find_view\`: list or find the elements on screen, with their
@@ -158,12 +160,29 @@ and keep its session ID and URL.
   \`automation_scroll\`: scroll.
 
 If a tool call is denied or fails twice in a row, the outcome is
-\`blocked-by-environment\`. Do not build, start a sandbox, or start a
-second simulator. When the drive ends, stop the simulator with
-\`simulator_stop\` and check that it is stopped.
+\`blocked-by-environment\`. Do not build, and do not start a second
+simulator. When the drive ends, stop the simulator with \`simulator_stop\` and
+check that it is stopped.
 
-Your final response is the run's result: the report, then the record, then
-one line \`session: <simulator session URL or ID>\`.
+## Save the report
+
+The run reads your report only from the sandbox artifact named
+\`${REPORT_ARTIFACT}\`. Write it even when the drive could not start.
+
+1. Write the report, then the record, then one last line
+   \`session: <dashboardUrl>\` (\`session: none\` if no simulator started).
+2. Create one Linux sandbox with \`sandbox_create\`: the medium resource
+   class, \`maxDurationMinutes\` 5, no project, \`waitForReady\` true. Call
+   \`sandbox_wait\` until it is \`RUNNING\`.
+3. Write the text to \`report.md\` with one \`sandbox_exec\` call:
+   \`cat > report.md <<'${HEREDOC_END}'\`, a newline, the text, a newline,
+   and \`${HEREDOC_END}\`. Then run \`wc -c report.md\`.
+4. Upload it with \`sandbox_artifact_create\`, path \`report.md\` and name
+   \`${REPORT_ARTIFACT}\`. If the status is \`uploading\`, call
+   \`sandbox_artifact_get\` until \`downloadUrl\` is set.
+5. Stop the sandbox with \`sandbox_stop\`, only after the upload is done.
+
+Your final response repeats the report's header line and the \`finding\`.
 `;
 }
 

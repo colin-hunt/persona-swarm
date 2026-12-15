@@ -60,7 +60,7 @@ Pick exactly one outcome:
 Never upgrade an outcome because the control could have been found, and
 never call a partial completion `goal-achieved`.
 
-Write the report, then the record, where "Device" says. Take `<persona>`,
+Write the report, then the record, as "Save the report" says. Take `<persona>`,
 `<task>`, `<label>`, `<commit>` and `<build>` from "Run". Keep the report
 above the collapsible to 15 lines. Leave out `noticed` friction and steps that
 went as expected. For `blocked-by-environment` and `inconclusive-timeout`,

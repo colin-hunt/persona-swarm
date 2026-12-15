@@ -79,10 +79,14 @@ them. The run stops with an error if either file is missing.
 
 ## 4. Connect Claude Code to your Expo account
 
+The agent jobs use the Claude Code connection of the Expo account that owns
+the project; no token goes into the project or its environment variables.
+
 A person with the Owner or Admin role opens
-`https://expo.dev/accounts/<account>/settings/connections` (the account that
-owns the project) and connects Claude Code. The agent jobs use this
-connection; no token goes into the project or its environment variables.
+`https://expo.dev/accounts/<account>/settings/connections` and looks at
+Claude Code. Skip this step if it is connected and not marked invalid.
+Otherwise, connect it (or remove the invalid connection and connect it again)
+and sign in to Claude when it asks. An agent cannot do this step.
 
 ## 5. Run it
 
@@ -93,14 +97,19 @@ npx eas-cli@latest workflow:run .eas/workflows/persona-swarm.yml
 It prints a link to the run on expo.dev. The first run builds the app (about
 15 minutes); later runs reuse the build while the native code is the same.
 
-Each persona may use 15 simulator minutes (the agent job's budget in
-`.eas/workflows/persona-run.yml`), so a run uses at most 75. To run another
+Each persona may use 15 simulator minutes and 5 sandbox minutes (the agent
+job's budget in `.eas/workflows/persona-run.yml`), so a run uses at most 75
+simulator minutes. To run another
 task, add `-F task=<file name without .yaml>`.
 
 ## 6. Read the results
 
-On the run page, open **Personas**: it lists each persona's job. Open a
-persona's job to read the agent's report: its outcome, what got in the way,
-and a link to its simulator session with the screen recording.
+On the run page, open **Personas**: one row per persona with its outcome, its
+main finding and a link to its simulator session, which has the screen
+recording. Open a persona's **Report for** job to read the full report: what
+got in the way, step by step.
+
+If a run fails at an agent job's start with a message about provider
+credentials, the Claude Code connection is invalid: repeat step 4.
 
 To add a persona or a task, see the [README](README.md).

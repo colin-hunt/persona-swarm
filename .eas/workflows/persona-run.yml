@@ -16,8 +16,12 @@ on:
         type: string
         default: unknown
     outputs:
-      agent_run_id:
-        value: ${{ jobs.drive.outputs.agent_run_id }}
+      outcome:
+        value: ${{ jobs.report.outputs.outcome }}
+      finding:
+        value: ${{ jobs.report.outputs.finding }}
+      session_link:
+        value: ${{ jobs.report.outputs.session_link }}
 
 jobs:
   prompt:
@@ -41,10 +45,28 @@ jobs:
     needs: [prompt]
     params:
       agent_kind: claude-code
-      max_duration_minutes: 20
+      max_duration_minutes: 25
       limits:
         builds: 0
         simulator_minutes: 15
-        sandbox_minutes: 0
-        concurrent_sandboxes: 0
+        sandbox_minutes: 5
+        concurrent_sandboxes: 1
       prompt: ${{ needs.prompt.outputs.prompt }}
+
+  report:
+    name: Report for ${{ inputs.persona }}
+    after: [drive]
+    outputs:
+      outcome: ${{ steps.read.outputs.outcome }}
+      finding: ${{ steps.read.outputs.finding }}
+      session_link: ${{ steps.read.outputs.session_link }}
+    steps:
+      - uses: eas/checkout
+      - uses: eas/download_sandbox_artifact
+        id: download
+        with:
+          agent_run_id: ${{ after.drive.outputs.agent_run_id }}
+          name: persona-report
+      - id: read
+        if: ${{ always() }}
+        run: node .eas/persona/read-report.mjs "${{ steps.download.outputs.artifact_path }}"

@@ -17,21 +17,26 @@ how it recovered, and whether it reached the goal.
    [agent job](https://docs.expo.dev/preview/agent-sessions/introduction/)
    (`type: agent`) gives it to Claude Code, which starts its own simulator
    session and drives the app through the Expo MCP tools.
-3. Each agent job ends with the persona's report: its outcome, its most
-   important finding, and its simulator session (with the screen recording).
-   The **Personas** doc on the run page lists each persona's job status and
-   agent run ID.
+3. At the end, the agent writes the persona's report (its outcome, its most
+   important finding and its simulator session, with the screen recording) and
+   uploads it from a short Linux sandbox as the
+   [sandbox artifact](https://docs.expo.dev/preview/agent-sessions/sandboxes-and-results/)
+   `persona-report`.
+4. A **Report for** job per persona downloads that artifact with
+   `eas/download_sandbox_artifact`, prints the report and passes the outcome,
+   finding and session link to the **Personas** doc on the run page.
 
 ## What a run costs
 
-Each persona uses one EAS job to build its prompt, one agent job, the active
-minutes of one Expo Simulators session, and usage of the Claude subscription
+Each persona uses two short EAS jobs (its prompt and its report), one agent
+job, the active minutes of one Expo Simulators session, a few minutes of one
+sandbox, and usage of the Claude subscription
 connected to your Expo account. The agent job's
 [budget](https://docs.expo.dev/preview/agent-sessions/budgets/) in
-`.eas/workflows/persona-run.yml` allows 15 simulator minutes, no builds and no
-sandboxes, and the agent runs for at most 20 minutes, so five personas use at
-most 75 simulator minutes. The agents share one Claude subscription, so its
-rate limits apply. Agent minutes are free during the Agent Sessions beta. A run also uses the
+`.eas/workflows/persona-run.yml` allows 15 simulator minutes, 5 sandbox
+minutes and no builds, and the agent runs for at most 25 minutes, so five
+personas use at most 75 simulator minutes. The agents share one Claude subscription, so its
+rate limits apply. Agent and sandbox minutes are free during the Agent Sessions beta. A run also uses the
 fingerprint and the build or repack. Your plan's concurrency decides how many
 personas run at once; the others wait in the queue.
 [Expo Simulators usage and billing](https://docs.expo.dev/eas/simulators/reference/usage-and-billing/)
