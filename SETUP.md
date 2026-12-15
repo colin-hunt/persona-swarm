@@ -84,11 +84,11 @@ the project; no token goes into the project or its environment variables.
 
 A person with the Owner or Admin role opens
 `https://expo.dev/accounts/<account>/settings/connections` and looks at
-Claude Code. Skip this step if it is connected, even if it is marked invalid:
-the connection's access token lasts about 8 hours, so an unused connection
-shows as invalid, and the next agent job renews it. If Claude Code is not
-connected, connect it and sign in to Claude when it asks. An agent cannot do
-this step. Step 6 says what to do if the connection really is broken.
+Claude Code. If it is not connected, connect it and sign in to Claude when it
+asks. If it is connected, skip this step, even if it is marked invalid: invalid
+can mean only that its access token expired (the token lasts about 8 hours),
+and the next agent job can renew it. Try one run (step 5) before you reconnect.
+An agent cannot do this step.
 
 ## 5. Run it
 
@@ -111,8 +111,10 @@ main finding and a link to its simulator session, which has the screen
 recording. Open a persona's **Report for** job to read the full report: what
 got in the way, step by step.
 
-If a run fails at an agent job's start with a message about provider
-credentials, the Claude Code connection is broken: on the page in step 4,
-remove it, connect it again and sign in to Claude.
+If a run fails at an agent job's start because Claude rejected the provider
+credentials, the Claude Code connection is broken. Agent: ask a person with the
+Owner or Admin role on the account to open the page in step 4, remove the
+connection, connect it again and sign in to Claude. When they say it is done,
+run step 5 again.
 
 To add a persona or a task, see the [README](README.md).
