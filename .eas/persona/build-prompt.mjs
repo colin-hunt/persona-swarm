@@ -115,7 +115,7 @@ function behaviourSection(persona) {
   return `### How you behave\n\n${bullets(lines)}`;
 }
 
-// The app's own description and task, which the setting-up agent writes (SETUP.md step 3).
+// The app's own description and task, which the setting-up agent writes (SETUP.md step 4).
 function loadAppAndTask(taskId) {
   const appFile = 'personas/_app.yaml';
   const taskFile = `tasks/${taskId}.yaml`;
@@ -131,7 +131,7 @@ function loadAppAndTask(taskId) {
   return { app, task };
 }
 
-const WRITE_IT = "Write it from your app's code and screens, as step 3 of SETUP.md says.";
+const WRITE_IT = "Write it from your app's code and screens, as step 4 of SETUP.md says.";
 
 function requireText(file, data, keys) {
   for (const key of keys) {
