@@ -32,8 +32,8 @@ on for one account at a time, when you ask Expo support.
    `eas/download_sandbox_artifact` step and prints the full report.
 6. The **Personas** job puts one row per persona on the run page: the outcome,
    the main finding in one sentence, and a link to the simulator session, which
-   has the screen recording. If an agent uploaded no report, its row says
-   `no-report`, and its agent job log says why.
+   has the screen recording. If the run got no report for a persona, its row
+   says `no-report`: see that persona's **Persona** and **Report for** job logs.
 
 ## Files
 

@@ -110,7 +110,8 @@ already there, check it against the app and keep it.
    their words, and what is on screen when it is done. The
    [task schema](tasks/_SCHEMA.md) has the keys and an example. Add more tasks
    only if the human asks.
-4. Read each `personas/*.yaml`. Delete any line that states something false
+4. Read each persona file: the `personas/*.yaml` files whose names do not
+   start with `_`. Delete any line that states something false
    about this app, such as a fact in `knows` about a feature it does not have.
    Write an emptied list as `[]`. Do not add app facts to personas.
 5. Show the human both files, so they can correct them, and go on to step 5.
@@ -152,8 +153,9 @@ got in the way, step by step. A green run says only that the jobs finished; the
 outcomes are in the rows. In `workflow:view --json`, the same table is the
 `md` output of the `summary` job.
 
-A row with `no-report` means that the agent uploaded no report: open that
-persona's **Persona** job log to see why.
+A row with `no-report` means that the run got no report for that persona.
+Open its **Persona** job log to see why the agent uploaded none, and its
+**Report for** job log to see if the download failed.
 
 If a run fails at an agent job's start because Claude rejected the provider
 credentials, the Claude Code connection is broken. Agent: ask a person with the
