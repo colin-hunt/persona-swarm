@@ -32,7 +32,8 @@ on for one account at a time, when you ask Expo support.
    `eas/download_sandbox_artifact` step and prints the full report.
 6. The **Personas** job puts one row per persona on the run page: the outcome,
    the main finding in one sentence, and a link to the simulator session, which
-   has the screen recording.
+   has the screen recording. If an agent uploaded no report, its row says
+   `no-report`, and its agent job log says why.
 
 ## Files
 
@@ -80,7 +81,8 @@ an older Persona Swarm (`drive.sh`, `persona-run.yml`, a
    `start: signed-in` for what needs an account: the agent first signs in to the
    test account in `PERSONA_TEST_USERNAME` and `PERSONA_TEST_PASSWORD` (EAS
    `preview` environment). The password goes into the agent's prompt, so use an
-   account made only for these tests.
+   account made only for these tests. All personas use this one account at the
+   same time, so a task that changes data can change what the others see.
 3. Run it with `-F task=<id>`. One run tries one task with every persona.
 
 ## Add or remove a persona
@@ -106,7 +108,8 @@ empty prompt fails.
 ## Sample results
 
 Run of 2026-12-15 on [colin-hunt/expo-demo](https://github.com/colin-hunt/expo-demo),
-a packing-list app, with the task "Make a packing list for my weekend beach trip". The new
+a packing-list app, with the task "Make a packing list for my weekend beach trip"
+([full results](https://github.com/colin-hunt/expo-demo/pull/152#issuecomment-7742553838)). The new
 build took 7 minutes; the five agents ran at the same time and took 2 to 3
 minutes each.
 
@@ -118,5 +121,6 @@ minutes each.
 | power-user | `goal-achieved` | Four taps from empty Trips screen to an open trip with six suggested beach items. |
 | low-vision | `abandoned` | No accessible name found the Beach tag, so the trip was created with an empty list and no suggestions. |
 
-The low-vision persona found an accessibility gap: no name it tried found the
-Beach tag, so it could not select the tag and gave up.
+The low-vision persona found an accessibility gap: none of the accessibility
+names it tried matched the Beach tag, so it could not select the tag and gave
+up.

@@ -16,50 +16,52 @@ You need:
 - A person with the Owner or Admin role on that account, for step 5.
 - A Claude subscription that includes Claude Code.
 - An Expo app with its dependencies installed (for example `npm install`)
-  and an EAS project on that account. If `app.json` has no
-  `extra.eas.projectId`, run `npx eas-cli@latest init` and choose that account.
-  Then `npx eas-cli@latest simulator:availability` says that it is enabled.
+  and an EAS project on that account. If the app has no
+  `extra.eas.projectId`, run `npx eas-cli@latest init` and choose that account
+  (this needs the Developer role or higher). Then
+  `npx eas-cli@latest simulator:availability` says that it is enabled.
 
-Run every command below from your app's folder (the one with `app.json`).
+Run every command below from your app's folder (the one with `app.json`). If
+the app uses `app.config.js` or `app.config.ts`, make the config changes there;
+`npx expo config --json` shows the values the app really uses.
 
 ## 1. Remove an older Persona Swarm
 
 Skip this step if your app has no `.eas/persona` folder.
 
-Older versions ran Claude Code inside a normal EAS job. Remove their files and
-their token, which this version does not use:
+Older versions ran Claude Code inside a normal EAS job. Remove their files:
 
 ```sh
 rm -f .eas/persona/drive.sh .eas/persona/drive.mjs .eas/persona/render.mjs .eas/workflows/persona-run.yml
-npx eas-cli@latest env:list --environment preview --scope project | grep CLAUDE_CODE_OAUTH_TOKEN
-npx eas-cli@latest env:list --environment preview --scope account | grep CLAUDE_CODE_OAUTH_TOKEN
 ```
 
-If a `grep` prints the variable, delete it from that scope (use
-`--scope account` for the account one):
+This version does not use the `CLAUDE_CODE_OAUTH_TOKEN` variable that older
+versions set. If nothing else in the project or the account uses it, delete it
+with `npx eas-cli@latest env:delete` (run `--help` for the scope flags).
 
-```sh
-npx eas-cli@latest env:delete --variable-name CLAUDE_CODE_OAUTH_TOKEN --variable-environment preview --scope project
-```
-
-Keep your `personas/_app.yaml`, your tasks and your own personas. Step 2 does
-not overwrite them. Step 2 replaces `.eas/workflows/persona-swarm.yml`: if you
-added persona jobs to it, add them again after step 2.
+Keep your `personas/_app.yaml`, your tasks and your own personas: step 2 does
+not overwrite them. Step 2 replaces `.eas/workflows/persona-swarm.yml`, and the
+new one has no `max_minutes` input. Before step 2, write down which persona
+jobs you added to the old file and which default personas you removed. After
+step 2, add or remove them again as the README says.
 
 ## 2. Copy the files into your app
 
 ```sh
-SRC=$(mktemp -d)
-git clone --depth 1 https://github.com/colin-hunt/persona-swarm.git "$SRC"
-mkdir -p .eas/workflows personas tasks
-cp -R "$SRC/.eas/persona" .eas/
-cp "$SRC/.eas/workflows/persona-swarm.yml" .eas/workflows/
-cp "$SRC/personas/_SCHEMA.md" personas/
-cp "$SRC/tasks/_SCHEMA.md" tasks/
-for f in "$SRC"/personas/*.yaml; do
-  [ -e "personas/${f##*/}" ] || cp "$f" personas/
-done
-rm -rf "$SRC"
+(
+  set -e
+  SRC=$(mktemp -d)
+  trap 'rm -rf "$SRC"' EXIT
+  git clone --depth 1 https://github.com/colin-hunt/persona-swarm.git "$SRC"
+  mkdir -p .eas/workflows personas tasks
+  cp -R "$SRC/.eas/persona" .eas/
+  cp "$SRC/.eas/workflows/persona-swarm.yml" .eas/workflows/
+  cp "$SRC/personas/_SCHEMA.md" personas/
+  cp "$SRC/tasks/_SCHEMA.md" tasks/
+  for f in "$SRC"/personas/*.yaml; do
+    [ -e "personas/${f##*/}" ] || cp "$f" personas/
+  done
+)
 ```
 
 The loop copies only the persona files that your app does not have yet. Keep
@@ -68,7 +70,9 @@ these paths: the workflow refers to them.
 ## 3. Add an iOS simulator build profile
 
 Add this profile under `build` in `eas.json`. If you have no `eas.json`, create
-it with exactly this:
+it with exactly this. If you already have a `preview-simulator` profile, make
+sure it does not set `developmentClient: true`, also through `extends`: the
+run starts no Metro server, so the build must hold its JavaScript.
 
 ```json
 {
@@ -118,9 +122,8 @@ A person with the Owner or Admin role opens
 `https://expo.dev/accounts/<account>/settings/connections` and looks at
 Claude Code. If it is not connected, they connect it and sign in to Claude
 when it asks. If it is connected, skip this step, even if it is marked
-invalid: invalid can mean only that its access token expired (the token lasts
-about 8 hours), and the next agent job can renew it. Try one run (step 6)
-before you reconnect. An agent cannot do this step.
+invalid: invalid can mean only that its short-lived access token expired, and
+the next agent job can renew it. Try one run (step 6) before you reconnect. An agent cannot do this step.
 
 ## 6. Run it
 
@@ -128,9 +131,10 @@ before you reconnect. An agent cannot do this step.
 npx eas-cli@latest workflow:run .eas/workflows/persona-swarm.yml
 ```
 
-It prints a link to the run on expo.dev. The first run makes a new build
-(7 minutes for a small app). Later runs reuse that build while the native code
-is the same. Then the five personas run at the same time.
+It prints a link to the run on expo.dev. Each run reuses a build with the same
+native code if there is one, and makes a new build if not (7 minutes for a
+small app). Then the five personas run in parallel, as far as your plan's
+concurrency allows; the others wait in the queue.
 
 Each persona may use 15 simulator minutes and 5 sandbox minutes (the agent
 job's budget in `.eas/workflows/persona-swarm.yml`), so a run uses at most 75
@@ -141,7 +145,11 @@ simulator minutes. To run another task, add `-F task=<file name without .yaml>`.
 On the run page, open **Personas**: one row per persona with its outcome, its
 main finding and a link to its simulator session, which has the screen
 recording. Open a persona's **Report for** job to read the full report: what
-got in the way, step by step.
+got in the way, step by step. A green run says only that the jobs finished; the
+outcomes are in the rows.
+
+A row with `no-report` means that the agent uploaded no report: open that
+persona's **Persona** job log to see why.
 
 If a run fails at an agent job's start because Claude rejected the provider
 credentials, the Claude Code connection is broken. Agent: ask a person with the
