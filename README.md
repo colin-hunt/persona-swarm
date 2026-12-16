@@ -57,8 +57,7 @@ on for one account at a time, when you ask Expo support.
   so five personas use at most 75.
   [Usage and billing](https://docs.expo.dev/eas/simulators/reference/usage-and-billing/).
 - Agent and sandbox minutes: each agent runs for at most 25 minutes and may use
-  5 sandbox minutes. These minutes are free during the beta. Expo says it will
-  charge them at the EAS Workflows price per minute from 2027.
+  5 sandbox minutes. See [Expo pricing](https://expo.dev/pricing).
 - Claude: every agent uses the Claude subscription that is connected to your
   Expo account, so that subscription's usage and rate limits apply. The budget
   does not limit it.
@@ -102,8 +101,8 @@ To add one:
    IDs to `summary.after`, and a table row to the **Personas** doc.
 
 To remove one, delete its file, its two jobs, its line in `prompts.outputs`,
-its two lines in `summary.after` and its row in the doc. An agent job with an
-empty prompt fails.
+its two lines in `summary.after` and its row in the doc. Jobs left behind get
+an empty prompt.
 
 ## Sample results
 
